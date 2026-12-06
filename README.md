@@ -41,20 +41,19 @@ Optional: verify the contract on the Elysium explorer (Blockscout) → **Verify 
 compiler `v0.8.24+commit.e11b9ed9`, upload the file from **Download verification JSON**, paste the constructor
 arguments shown after deploy.
 
-## Whitelist entries (Google Sheet)
+## Whitelist entries (Google Form)
 
-The Whitelist section's tasks collect an X reply link and a wallet. Entries go to a Google Sheet:
+The Whitelist section's tasks collect an X reply link and a wallet and send them to a Google Form
+(**TUD Whitelist**), set in `src/config/site.ts` → `whitelist.form`. Answers land in the form's **Responses** tab;
+tap **Link to Sheets** there for a spreadsheet.
 
-1. Create a Google Sheet → **Extensions → Apps Script** → paste [`scripts/whitelist-sheet.gs`](scripts/whitelist-sheet.gs) → Save.
-2. **Deploy → New deployment → Web app**, *Execute as: Me*, *Who has access: Anyone* → copy the `/exec` URL.
-3. Vercel → **Environment Variables**: `VITE_WL_ENDPOINT` = that URL → **Redeploy**.
+To use another form: give it three short-answer questions (Wallet, Link reply X, Tasks), publish it for
+"anyone with the link", then **⋮ → Pre-fill form**, fill each field, **Get link**, and copy the `entry.NNN` ids and the
+form id into `whitelist.form`.
 
-After changing the script, use **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (the URL stays the same).
-Opening the URL in a browser shows `{"ok":true,"status":"ready"}` when it's live.
-
-Until it's set, the Submit entry button stays grey. Each wallet gets one row (time, wallet, reply link, tasks).
-Check the reply links by hand. To draw 50 at random, add a column `=RAND()` next to the entries, sort by it, and take
-the first 50; then add those wallets on `/deploy.html` → **Add to Whitelist**.
+Google doesn't tell the site whether a response was saved, and the form doesn't block repeats: remove duplicate
+wallets in the Sheet (**Data → Data cleanup → Remove duplicates**), check the reply links by hand, then draw 50 at
+random (a `=RAND()` column, sort, take the first 50) and add them on `/deploy.html` → **Add to Whitelist**.
 
 ## 2. Artwork and reveal
 

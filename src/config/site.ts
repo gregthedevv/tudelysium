@@ -64,6 +64,16 @@ export const site = {
   whitelist: {
     title: "Whitelist",
     note: "Finish the tasks and send your entry. The team checks entries by hand and adds picked wallets before the whitelist phase.",
+    /**
+     * Google Form that stores entries (responses tab / linked Sheet). Field ids come from the form's
+     * pre-filled link (⋮ → Formulir pra-pengisian → Dapatkan link): entry.NNN=…
+     */
+    form: {
+      action: "https://docs.google.com/forms/d/e/1FAIpQLSeB79c-oQ7wtW7T5Wodh7CKZF6mBenhMXcODQxPi4sr8gc-hw/formResponse",
+      wallet: "entry.364676818",
+      reply: "entry.473087195",
+      tasks: "entry.789773617",
+    },
     /** Set to true to switch on the wallet checker (it also needs VITE_NFT_CONTRACT). */
     checkerLive: false,
     soon: "Opens soon. Come back here to see if your wallet made the list.",

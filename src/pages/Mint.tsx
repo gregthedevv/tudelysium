@@ -205,8 +205,8 @@ function MintCard() {
 
 const TASKS_KEY = "tud-whitelist-tasks";
 const ENTRY_KEY = "tud-whitelist-entry";
-/** Google Apps Script web app that appends entries to a Sheet (see scripts/whitelist-sheet.gs). */
-const WL_ENDPOINT = ((import.meta.env.VITE_WL_ENDPOINT as string | undefined) ?? "").trim();
+const WL_FORM = site.whitelist.form;
+const WL_ENDPOINT = WL_FORM.action;
 
 const isAddress = (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a.trim());
 const isReplyLink = (u: string) => /^https:\/\/(www\.)?(x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/status\/\d{5,25}(\?.*)?$/.test(u.trim());
@@ -228,35 +228,12 @@ function store(key: string, v: unknown) {
 }
 
 /**
- * Sends an entry to the Apps Script web app as a JSONP GET (a <script> tag). Apps Script answers
- * through a redirect, which mobile browsers often block for fetch(); a script tag isn't affected.
+ * Posts an entry to the Google Form. Google doesn't let other sites read the answer (no-cors), so a
+ * request that leaves the browser counts as sent; a network failure still rejects.
  */
-function sendEntry(params: Record<string, string>): Promise<{ ok: boolean; duplicate?: boolean; error?: string }> {
-  return new Promise((resolve, reject) => {
-    const cb = `__tudwl${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    const el = document.createElement("script");
-    const w = window as unknown as Record<string, unknown>;
-    const done = () => {
-      clearTimeout(timer);
-      delete w[cb];
-      el.remove();
-    };
-    const timer = setTimeout(() => {
-      done();
-      reject(new Error("timeout"));
-    }, 20000);
-    w[cb] = (data: { ok: boolean; duplicate?: boolean; error?: string }) => {
-      done();
-      resolve(data && typeof data === "object" ? data : { ok: false });
-    };
-    el.onerror = () => {
-      done();
-      reject(new Error("network"));
-    };
-    const q = new URLSearchParams({ ...params, callback: cb });
-    el.src = `${WL_ENDPOINT}${WL_ENDPOINT.includes("?") ? "&" : "?"}${q}`;
-    document.head.appendChild(el);
-  });
+async function sendEntry(e: { wallet: string; reply: string; tasks: string }) {
+  const body = new URLSearchParams({ [WL_FORM.wallet]: e.wallet, [WL_FORM.reply]: e.reply, [WL_FORM.tasks]: e.tasks });
+  await fetch(WL_FORM.action, { method: "POST", mode: "no-cors", body });
 }
 
 interface Entry {
@@ -268,7 +245,7 @@ const EMPTY: Entry = { reply: "", wallet: "", sentWallet: "" };
 
 /**
  * Whitelist tasks. Ticks are a personal checklist kept in this browser. The reply link and wallet are sent
- * to the team's Sheet (VITE_WL_ENDPOINT); the team verifies entries by hand.
+ * to the team's Google Form (site.whitelist.form); the team verifies entries by hand.
  */
 function WhitelistTasks() {
   const { user } = useApp();
@@ -302,10 +279,9 @@ function WhitelistTasks() {
     setMsg(null);
     try {
       const wallet = entry.wallet.trim();
-      const j = await sendEntry({ wallet, reply: entry.reply.trim(), tasks: tasks.filter(isDone).map((t) => t.id).join(",") });
-      if (!j.ok) throw new Error(j.error);
+      await sendEntry({ wallet, reply: entry.reply.trim(), tasks: tasks.filter(isDone).map((t) => t.id).join(", ") });
       setEntry((x) => ({ ...x, sentWallet: wallet }));
-      setMsg({ ok: true, text: j.duplicate ? "This wallet is already entered. You're all set." : "Entry sent. Good luck in the draw!" });
+      setMsg({ ok: true, text: "Entry sent. Good luck in the draw!" });
     } catch {
       setMsg({ ok: false, text: "Couldn't send your entry. Check your connection and try again." });
     } finally {
@@ -423,7 +399,7 @@ function WhitelistTasks() {
                   ? "Add your reply link and wallet to send your entry."
                   : !WL_ENDPOINT
                     ? "Entries aren't open yet. Your link and wallet stay saved here."
-                    : "Ready to send. One entry per wallet."}
+                    : "Ready to send."}
         </p>
       </div>
     </form>

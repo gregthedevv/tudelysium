@@ -70,8 +70,8 @@ export const site = {
     /** Whitelist tasks. Put the real link in `url`; a task with no link shows "Soon". `required` adds a Required badge. */
     tasks: [
       { id: "follow", title: "Follow @tudnftclub on X", detail: "Turn on notifications so you catch the mint.", cta: "Follow", url: "https://x.com/tudnftclub", required: true },
-      { id: "repost", title: "Like and repost the whitelist post", detail: "The pinned post on our X profile.", cta: "Open X", url: "https://x.com/tudnftclub" },
-      { id: "tag", title: "Tag 3 friends", detail: "Reply to the whitelist post tagging 3 friends, then paste the link to your reply.", cta: "Open X", url: "https://x.com/tudnftclub", input: "reply" },
+      { id: "repost", title: "Like and repost the whitelist post", detail: "Open the post, like it and hit repost.", cta: "Repost", url: "https://x.com/tudnftclub/status/2129447675858956376", required: true },
+      { id: "tag", title: "Tag 3 friends", detail: "Reply to the whitelist post tagging 3 friends, then paste the link to your reply.", cta: "Reply", url: "https://x.com/tudnftclub/status/2129447675858956376", input: "reply", required: true },
       { id: "telegram", title: "Join the Telegram", detail: "Say hi in the pond and get mint news first.", cta: "Join", url: "https://t.me/tudnftclub1" },
       { id: "wallet", title: "Drop your wallet", detail: "The Elysium (0x…) address you will mint with.", cta: "", url: "", input: "wallet" },
     ],

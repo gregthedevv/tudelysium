@@ -418,7 +418,7 @@ function WhitelistTasks() {
             : sent
               ? "Your entry is in. Change the wallet to send a new one."
               : requiredLeft.length
-                ? `Tick the required task first: ${requiredLeft.map((t) => t.title).join(", ")}.`
+                ? `Finish the required tasks first: ${requiredLeft.map((t) => t.title).join(", ")}.`
                 : !valid.reply || !valid.wallet
                   ? "Add your reply link and wallet to send your entry."
                   : !WL_ENDPOINT

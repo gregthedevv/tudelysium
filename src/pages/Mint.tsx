@@ -423,14 +423,20 @@ export function HomePage() {
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-6">
       {/* Hero */}
-      <section className="pb-12 pt-10 md:pt-16">
-        <h1 className="text-[52px] font-bold leading-[0.95] tracking-[-0.05em] sm:text-[80px]">{site.hero.title}</h1>
-        <p className="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed text-muted sm:text-[19px]">{site.hero.lede}</p>
-        <button onClick={() => navigate("mint")} className="mt-8 h-12 rounded-full bg-up px-7 text-[15px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a]">
-          {site.hero.cta}
-        </button>
+      <section className="relative mt-6 overflow-hidden rounded-3xl border border-line-strong md:mt-10">
+        <img src={`${import.meta.env.BASE_URL}banner.jpg`} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+        <div className="absolute inset-0 bg-gradient-to-r from-canvas/95 via-canvas/75 to-canvas/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-canvas/80 via-transparent to-transparent" />
+        <div className="relative px-6 py-14 sm:px-10 md:py-24">
+          <h1 className="text-[52px] font-bold leading-[0.95] tracking-[-0.05em] sm:text-[80px]">{site.hero.title}</h1>
+          <p className="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed text-fg/85 sm:text-[19px]">{site.hero.lede}</p>
+          <button onClick={() => navigate("mint")} className="mt-8 h-12 rounded-full bg-up px-7 text-[15px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a]">
+            {site.hero.cta}
+          </button>
+        </div>
       </section>
 
+      <div className="h-12" />
       <WhitelistSection />
 
       {/* Collection */}
@@ -439,7 +445,7 @@ export function HomePage() {
         <p className="mt-2 max-w-xl text-muted">{G.note}</p>
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {G.previews.length
-            ? G.previews.slice(0, 20).map((src, i) => <img key={src} src={src} alt={`Duck preview ${i + 1}`} className="aspect-square w-full rounded-2xl border border-line object-cover" loading="lazy" />)
+            ? G.previews.slice(0, 24).map((src, i) => <img key={src} src={src} alt={`Duck preview ${i + 1}`} className="aspect-square w-full rounded-2xl border border-line object-cover" loading="lazy" />)
             : [4, 5, 6, 7, 8, 9].map((n) => <MysteryCard key={n} n={n} />)}
         </div>
         <dl className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

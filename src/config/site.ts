@@ -46,7 +46,7 @@ export const site = {
   hero: {
     kicker: "111 ducks on Elysium",
     title: "The Ughly Duck",
-    cta: "Mint TUD",
+    cta: "Whitelist",
     lede: "111 hand-made ducks that never made it into the pretty pond. Minted on Elysium, the fast Layer 2 next to Hyperliquid.",
   },
 

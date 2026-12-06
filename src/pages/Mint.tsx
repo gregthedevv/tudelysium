@@ -569,7 +569,7 @@ export function HomePage() {
         <div className="relative px-6 py-14 sm:px-10 md:py-24">
           <h1 className="text-[52px] font-bold leading-[0.95] tracking-[-0.05em] sm:text-[80px]">{site.hero.title}</h1>
           <p className="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed text-fg/85 sm:text-[19px]">{site.hero.lede}</p>
-          <button onClick={() => navigate("mint")} className="mt-8 h-12 rounded-full bg-up px-7 text-[15px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a]">
+          <button onClick={() => navigate("whitelist")} className="mt-8 h-12 rounded-full bg-up px-7 text-[15px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a]">
             {site.hero.cta}
           </button>
         </div>

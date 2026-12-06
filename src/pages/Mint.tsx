@@ -52,7 +52,7 @@ function DuckReel() {
     return () => clearInterval(t);
   }, []);
   return (
-    <div className="relative h-full w-full" role="img" aria-label="The Ughly Duck preview">
+    <div className="relative h-full w-full" role="img" aria-label="The Ugly Duck preview">
       {REEL.map((src, n) => (
         <img key={src} src={src} alt="" draggable={false} className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-200", n === i ? "opacity-100" : "opacity-0")} />
       ))}

@@ -1,5 +1,5 @@
 /**
- * The Ughly Duck contract on Elysium: read state over the public RPC, mint through the user's wallet.
+ * The Ugly Duck contract on Elysium: read state over the public RPC, mint through the user's wallet.
  * Selectors come from `solc --hashes public/contracts/UghlyDuck.sol`.
  */
 import { ELYSIUM } from "./elysium";

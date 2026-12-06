@@ -5,7 +5,7 @@ import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 
-/// @title The Ughly Duck
+/// @title The Ugly Duck
 /// @notice Fixed-supply ERC-721 collection on Elysium with three mint phases run one at a time:
 ///         1 Free mint (allowlist), 2 Whitelist (allowlist), 3 Public (anyone).
 ///         Each phase has its own price, per-wallet cap and phase cap. Metadata starts hidden.

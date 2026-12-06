@@ -1,4 +1,4 @@
-# The Ughly Duck — mint site
+# The Ugly Duck — mint site
 
 111 ERC-721 ducks (symbol **TUD**) on **Elysium mainnet** (Kinetiq, chain ID `99901`), minted in three phases:
 
@@ -32,7 +32,7 @@ the owner can **never** raise the supply. Not independently audited.
 ## 1. Deploy (from your phone)
 
 1. Open `https://<your-domain>/deploy.html` **inside your wallet app's browser** (MetaMask, Rabby, OKX…), on Elysium with a little HYPE for gas.
-2. **Connect** → **Compile** → check the values (The Ughly Duck, TUD, 111 and the three phase rows) → **Deploy contract**. Copy the address.
+2. **Connect** → **Compile** → check the values (The Ugly Duck, TUD, 111 and the three phase rows) → **Deploy contract**. Copy the address.
 3. Vercel → Project → **Settings → Environment Variables**: `VITE_NFT_CONTRACT` = that address → **Redeploy**.
 4. Back on `/deploy.html` → step 4: paste wallets → **Add to Free mint list** / **Add to Whitelist**, then **Start Free mint**,
    later **Start Whitelist**, then **Start Public**.
@@ -62,7 +62,7 @@ Before reveal every duck shows `public/metadata/hidden.json` (a "Revealing soon"
 To reveal, upload one JSON per token, named `1.json` … `111.json`, each like:
 
 ```json
-{ "name": "The Ughly Duck #1", "description": "…", "image": "https://<host>/images/1.png", "attributes": [] }
+{ "name": "The Ugly Duck #1", "description": "…", "image": "https://<host>/images/1.png", "attributes": [] }
 ```
 
 They can live in this repo (`public/metadata/` + `public/images/`) or on IPFS. Then on `/deploy.html` → **Reveal**

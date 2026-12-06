@@ -17,7 +17,7 @@ contract UghlyDuckTest is Test {
 
     function setUp() public {
         duck = new UghlyDuck(
-            "The Ughly Duck",
+            "The Ugly Duck",
             "TUD",
             111,
             [uint256(0), WL, PUB],
@@ -37,7 +37,7 @@ contract UghlyDuckTest is Test {
     }
 
     function test_Config() public view {
-        assertEq(duck.name(), "The Ughly Duck");
+        assertEq(duck.name(), "The Ugly Duck");
         assertEq(duck.symbol(), "TUD");
         assertEq(duck.MAX_SUPPLY(), 111);
         assertEq(duck.phase(), 0);

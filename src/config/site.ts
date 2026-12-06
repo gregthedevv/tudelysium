@@ -1,5 +1,5 @@
 /**
- * All copy and settings for The Ughly Duck mint site live here.
+ * All copy and settings for The Ugly Duck mint site live here.
  * On-chain values (price, supply, wallet cap) are read from the contract; the numbers below are
  * what the site shows before the contract address is set.
  */
@@ -8,8 +8,8 @@ export type PageId = "home" | "mint" | "whitelist" | "checker" | "terms" | "priv
 
 export const site = {
   brand: {
-    name: "The Ughly Duck",
-    short: "Ughly Duck",
+    name: "The Ugly Duck",
+    short: "Ugly Duck",
     locale: "en-US",
     currency: "USD",
   },
@@ -45,7 +45,7 @@ export const site = {
 
   hero: {
     kicker: "111 ducks on Elysium",
-    title: "The Ughly Duck",
+    title: "The Ugly Duck",
     cta: "Whitelist",
     lede: "111 hand-made ducks that never made it into the pretty pond. Minted on Elysium, the fast Layer 2 next to Hyperliquid.",
   },
@@ -213,7 +213,7 @@ export const site = {
     { q: "Can I mint in more than one phase?", a: "Yes. Limits count per phase, so a wallet on both lists can mint in free mint, whitelist and public." },
     { q: "Which network is it on?", a: "Elysium (chain 99901), Kinetiq's Layer 2 next to Hyperliquid. Gas is paid in HYPE. When you connect, your wallet is offered a switch to Elysium." },
     { q: "When do I see my duck?", a: "Right after minting you own a numbered duck. The artwork is revealed after mint; until then it shows a mystery card." },
-    { q: "Is this an investment?", a: "No. The Ughly Duck is a collectible. There's no promise of value, rewards or returns." },
+    { q: "Is this an investment?", a: "No. The Ugly Duck is a collectible. There's no promise of value, rewards or returns." },
   ],
 
   /** Terms and Privacy. Plain-language starting point; have a lawyer review before relying on it. */
@@ -221,9 +221,9 @@ export const site = {
     updated: "December 5, 2026",
     terms: {
       title: "Terms of use",
-      intro: "These terms apply when you use this website to view or mint The Ughly Duck. By using it you agree to them.",
+      intro: "These terms apply when you use this website to view or mint The Ugly Duck. By using it you agree to them.",
       sections: [
-        { h: "What this is", p: "The Ughly Duck is a collection of 111 ERC-721 tokens on the Elysium network. This website lets you mint them from your own wallet. Minting happens on-chain through a smart contract; the website never holds your funds." },
+        { h: "What this is", p: "The Ugly Duck is a collection of 111 ERC-721 tokens on the Elysium network. This website lets you mint them from your own wallet. Minting happens on-chain through a smart contract; the website never holds your funds." },
         { h: "A collectible, not an investment", p: "A duck is a digital collectible. It carries no promise of value, profit, rewards, dividends or utility. Its price on any marketplace can go to zero." },
         { h: "Your wallet, your responsibility", p: "You connect your own self-custody wallet and approve every transaction yourself. Check each request before you sign it. We will never ask for your seed phrase or private key." },
         { h: "Smart contract risk", p: "The contract has been tested but not independently audited. Blockchains, wallets and networks can fail or be attacked, and transactions can't be reversed." },
@@ -247,7 +247,7 @@ export const site = {
   },
 
   footer: {
-    copyright: "© 2026 The Ughly Duck",
+    copyright: "© 2026 The Ugly Duck",
     disclaimer: "A digital collectible on Elysium. Not an investment. Smart contract not independently audited.",
     links: [
       { label: "Terms", page: "terms" as PageId },

@@ -422,15 +422,15 @@ export function HomePage() {
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-6">
-      {/* Hero */}
-      <section className="relative mt-6 overflow-hidden rounded-3xl border border-line-strong md:mt-10">
-        <img src={`${import.meta.env.BASE_URL}banner.jpg`} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
-        <div className="absolute inset-0 bg-gradient-to-r from-canvas/95 via-canvas/75 to-canvas/30" />
-        <div className="absolute inset-0 bg-gradient-to-t from-canvas/80 via-transparent to-transparent" />
-        <div className="relative px-6 py-14 sm:px-10 md:py-24">
-          <h1 className="text-[52px] font-bold leading-[0.95] tracking-[-0.05em] sm:text-[80px]">{site.hero.title}</h1>
-          <p className="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed text-fg/85 sm:text-[19px]">{site.hero.lede}</p>
-          <button onClick={() => navigate("mint")} className="mt-8 h-12 rounded-full bg-up px-7 text-[15px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a]">
+      {/* Hero: the banner carries the wordmark, so the h1 is for screen readers */}
+      <section className="mt-6 overflow-hidden rounded-3xl border border-line-strong bg-panel md:mt-10">
+        <img src={`${import.meta.env.BASE_URL}banner.jpg`} alt="The Ugly Duck NFT" className="block aspect-[3/1] w-full object-cover" draggable={false} />
+        <div className="flex flex-col gap-6 border-t border-line px-6 py-7 sm:px-10 md:flex-row md:items-center md:justify-between md:py-9">
+          <div className="min-w-0">
+            <h1 className="sr-only">{site.hero.title}</h1>
+            <p className="max-w-[40rem] text-pretty text-[17px] leading-relaxed text-fg/85 sm:text-[19px]">{site.hero.lede}</p>
+          </div>
+          <button onClick={() => navigate("mint")} className="h-12 shrink-0 self-start rounded-full bg-up px-7 text-[15px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a] md:self-center">
             {site.hero.cta}
           </button>
         </div>

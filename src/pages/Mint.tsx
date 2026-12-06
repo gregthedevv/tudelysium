@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, ChevronDown, Loader2, Minus, Plus } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Loader2, Minus, Plus } from "lucide-react";
 import { site } from "../config/site";
 import { useApp } from "../lib/app-state";
 import { ELYSIUM, switchToElysium } from "../lib/elysium";
@@ -203,28 +203,108 @@ function MintCard() {
   );
 }
 
+const TASKS_KEY = "tud-whitelist-tasks";
+const loadDone = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(TASKS_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Whitelist tasks: a personal checklist. Ticks are kept in this browser only; the team verifies entries. */
+function WhitelistTasks() {
+  const tasks = site.whitelist.tasks;
+  const [done, setDone] = useState<string[]>(loadDone);
+  const save = (next: string[]) => {
+    setDone(next);
+    try {
+      localStorage.setItem(TASKS_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable */
+    }
+  };
+  const toggle = (id: string) => save(done.includes(id) ? done.filter((d) => d !== id) : [...done, id]);
+  const count = tasks.filter((t) => done.includes(t.id)).length;
+  const all = count === tasks.length;
+
+  return (
+    <div className="rounded-3xl border border-line-strong bg-panel p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-[18px] font-semibold tracking-[-0.02em]">Tasks</h3>
+        <span className={cn("tnum rounded-full px-2.5 py-1 text-[12px]", all ? "bg-up/15 text-up" : "bg-raised text-muted")}>
+          {count}/{tasks.length} done
+        </span>
+      </div>
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuemin={0} aria-valuemax={tasks.length} aria-valuenow={count}>
+        <div className="h-full rounded-full bg-up transition-[width] duration-500" style={{ width: `${(count / tasks.length) * 100}%` }} />
+      </div>
+      <ol className="mt-5 space-y-2">
+        {tasks.map((t, i) => {
+          const ok = done.includes(t.id);
+          return (
+            <li key={t.id} className={cn("flex items-center gap-3 rounded-2xl border p-3", ok ? "border-up/40 bg-up/10" : "border-line bg-canvas/50")}>
+              <button
+                onClick={() => toggle(t.id)}
+                aria-pressed={ok}
+                aria-label={ok ? `Mark "${t.title}" as not done` : `Mark "${t.title}" as done`}
+                className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full text-[13px] font-semibold transition-colors", ok ? "bg-up text-canvas" : "bg-raised text-muted hover:text-fg")}
+              >
+                {ok ? <Check className="h-4 w-4" /> : i + 1}
+              </button>
+              <span className="min-w-0 flex-1">
+                <span className={cn("block text-[14px] font-medium", ok && "text-muted line-through")}>{t.title}</span>
+                <span className="block text-[12px] text-subtle">{t.detail}</span>
+              </span>
+              {t.url ? (
+                <a
+                  href={t.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => !ok && toggle(t.id)}
+                  className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-up px-4 text-[13px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a]"
+                >
+                  {t.cta} <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              ) : (
+                <span className="flex h-10 shrink-0 items-center rounded-full bg-raised px-4 text-[13px] text-subtle">Soon</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-4 text-[12px] leading-relaxed text-subtle">
+        {all ? "All done. The team reviews entries by hand; check back for the result." : "Tap a number to tick a task off. Ticks stay in this browser only."}
+      </p>
+    </div>
+  );
+}
+
 const isAddress = (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a.trim());
 
 function WhitelistCheck() {
   const { user } = useApp();
   const W = site.whitelist;
+  const live = W.checkerLive && isDeployed;
   const [addr, setAddr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<{ free: boolean; whitelist: boolean; addr: string } | null>(null);
+  const [res, setRes] = useState<{ free: boolean; whitelist: boolean } | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => {
-    if (user?.address) setAddr((a) => a || user.address);
-  }, [user?.address]);
+    if (live && user?.address) setAddr((a) => a || user.address);
+  }, [live, user?.address]);
 
   const check = async (e: FormEvent) => {
     e.preventDefault();
+    if (!live) return;
     const a = addr.trim();
     setErr("");
     setRes(null);
     if (!isAddress(a)) return setErr("Enter a wallet address that starts with 0x (42 characters).");
     setBusy(true);
     try {
-      setRes({ ...(await checkLists(a)), addr: a });
+      setRes(await checkLists(a));
     } catch {
       setErr("Couldn't reach Elysium. Try again in a moment.");
     } finally {
@@ -238,53 +318,70 @@ function WhitelistCheck() {
   ];
 
   return (
+    <div className="grid content-start gap-3">
+      <form onSubmit={check} aria-disabled={!live} className={cn("rounded-3xl border p-5 sm:p-6", live ? "border-line-strong bg-panel" : "border-line bg-panel/60")}>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className={cn("text-[18px] font-semibold tracking-[-0.02em]", !live && "text-muted")}>Whitelist checker</h3>
+          {!live && <span className="rounded-full bg-raised px-2.5 py-1 text-[12px] text-muted">Soon</span>}
+        </div>
+        <label htmlFor="wl-addr" className="mt-4 block text-[13px] text-subtle">Wallet address</label>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <input
+            id="wl-addr"
+            value={addr}
+            onChange={(e) => setAddr(e.target.value)}
+            placeholder="0x…"
+            spellCheck={false}
+            autoComplete="off"
+            disabled={!live}
+            className="tnum h-12 w-full min-w-0 rounded-xl border border-line-strong bg-canvas/60 px-4 text-[16px] outline-none placeholder:text-subtle focus:border-up disabled:cursor-not-allowed disabled:border-line disabled:bg-raised/60"
+          />
+          <button
+            type="submit"
+            disabled={!live || busy}
+            className={cn("flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-semibold transition-colors", live ? "bg-up text-canvas hover:bg-[#ffe27a] disabled:opacity-50" : "cursor-not-allowed bg-raised text-subtle")}
+          >
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            {live ? "Check" : "Soon"}
+          </button>
+        </div>
+        {!live && <p className="mt-3 text-[13px] text-subtle">{W.soon}</p>}
+        {err && <p className="mt-3 text-[13px] text-down">{err}</p>}
+        {res && (
+          <p className={cn("mt-3 text-[14px]", res.free || res.whitelist ? "text-up" : "text-muted")}>
+            {res.free || res.whitelist
+              ? `You're in: ${[res.free && "Free mint list", res.whitelist && "Whitelist"].filter(Boolean).join(" and ")}.`
+              : "This wallet isn't on either list. You can still mint in the public phase."}
+          </p>
+        )}
+      </form>
+      {tiers.map((t) => {
+        const on = res ? res[t.k] : null;
+        return (
+          <div key={t.k} className={cn("flex items-center gap-4 rounded-2xl border p-4", on ? "border-up/50 bg-up/10" : "border-line bg-panel")}>
+            <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full text-[14px] font-semibold", on ? "bg-up text-canvas" : "bg-raised text-muted")}>
+              {on == null ? "?" : on ? "✓" : "–"}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-medium">{t.name}</span>
+              <span className="block text-[13px] text-subtle">{t.detail}</span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function WhitelistSection() {
+  const W = site.whitelist;
+  return (
     <section id="whitelist" className="scroll-mt-28 border-t border-line py-14">
       <h2 className="text-[32px] font-bold tracking-[-0.04em] sm:text-[40px]">{W.title}</h2>
       <p className="mt-2 max-w-xl text-muted">{W.note}</p>
-      <div className="mt-8 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <form onSubmit={check} className="rounded-3xl border border-line-strong bg-panel p-5 sm:p-6">
-          <label htmlFor="wl-addr" className="text-[13px] text-muted">Wallet address</label>
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <input
-              id="wl-addr"
-              value={addr}
-              onChange={(e) => setAddr(e.target.value)}
-              placeholder="0x…"
-              spellCheck={false}
-              autoComplete="off"
-              disabled={!isDeployed}
-              className="tnum h-12 w-full min-w-0 rounded-xl sm:flex-1 border border-line-strong bg-canvas/60 px-4 text-[16px] outline-none placeholder:text-subtle focus:border-up disabled:opacity-50"
-            />
-            <button type="submit" disabled={!isDeployed || busy} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-up px-6 text-[15px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a] disabled:opacity-40">
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />}Check
-            </button>
-          </div>
-          {!isDeployed && <p className="mt-3 text-[13px] text-subtle">{W.soon}</p>}
-          {err && <p className="mt-3 text-[13px] text-down">{err}</p>}
-          {res && (
-            <p className={cn("mt-3 text-[14px]", res.free || res.whitelist ? "text-up" : "text-muted")}>
-              {res.free || res.whitelist
-                ? `You're in: ${[res.free && "Free mint list", res.whitelist && "Whitelist"].filter(Boolean).join(" and ")}.`
-                : "This wallet isn't on either list. You can still mint in the public phase."}
-            </p>
-          )}
-        </form>
-        <ul className="grid gap-3">
-          {tiers.map((t) => {
-            const on = res ? res[t.k] : null;
-            return (
-              <li key={t.k} className={cn("flex items-center gap-4 rounded-2xl border p-4", on ? "border-up/50 bg-up/10" : "border-line bg-panel")}>
-                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full text-[14px] font-semibold", on ? "bg-up text-canvas" : "bg-raised text-muted")}>
-                  {on == null ? "?" : on ? "✓" : "–"}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-medium">{t.name}</span>
-                  <span className="block text-[13px] text-subtle">{t.detail}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+      <div className="mt-8 grid gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <WhitelistTasks />
+        <WhitelistCheck />
       </div>
     </section>
   );
@@ -334,7 +431,7 @@ export function HomePage() {
         </button>
       </section>
 
-      <WhitelistCheck />
+      <WhitelistSection />
 
       {/* Collection */}
       <section id="collection" className="scroll-mt-28 border-t border-line py-14">

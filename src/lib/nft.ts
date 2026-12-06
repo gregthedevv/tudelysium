@@ -13,6 +13,7 @@ const SEL = {
   phaseConfig: "0xea5923d0",
   phaseMinted: "0x0c7f8b93",
   mint: "0xa0712d68",
+  allowlist: "0x149813c6", // allowlist(uint8,address)
 };
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
@@ -93,6 +94,12 @@ export async function readState(user?: string): Promise<MintState> {
     userAllowed: w[8] === 1n,
     phases,
   };
+}
+
+/** Whether an address is on the free mint list (phase 1) and the whitelist (phase 2). */
+export async function checkLists(address: string): Promise<{ free: boolean; whitelist: boolean }> {
+  const [f, w] = await Promise.all([1n, 2n].map((p) => callRaw(SEL.allowlist + word(p) + word(address))));
+  return { free: BigInt(f) === 1n, whitelist: BigInt(w) === 1n };
 }
 
 export function formatHype(wei: bigint, max = 4) {

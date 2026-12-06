@@ -56,7 +56,7 @@ with the folder URL ending in `/` (e.g. `https://<your-domain>/metadata/`). When
 
 ## 3. Logo
 
-Replace `src/assets/logo.svg` (navbar, cards) and `public/favicon.svg` with the real logo.
+The logo is `src/assets/logo.jpg` (navbar, cards); the tab icons are `public/favicon.png` and `public/apple-touch-icon.png`.
 
 ## Run locally
 

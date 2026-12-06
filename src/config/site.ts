@@ -23,6 +23,7 @@ export const site = {
     connect: "Connect",
     links: [
       { label: "Mint", target: "mint" },
+      { label: "Whitelist", target: "whitelist" },
       { label: "Collection", target: "collection" },
       { label: "FAQ", target: "faq" },
     ],
@@ -58,6 +59,12 @@ export const site = {
     connect: "Connect wallet to mint",
     switch: "Switch to Elysium",
     gasNote: "You pay the mint price plus a small HYPE gas fee on Elysium.",
+  },
+
+  whitelist: {
+    title: "Whitelist",
+    note: "Check if your wallet is on the free mint list or the whitelist. Lists are set by the team before each phase starts.",
+    soon: "The checker opens when the contract is live.",
   },
 
   gallery: {

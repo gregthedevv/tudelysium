@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowUpRight, ChevronDown, Loader2, Minus, Plus } from "lucide-react";
 import { site } from "../config/site";
 import { useApp } from "../lib/app-state";
 import { ELYSIUM, switchToElysium } from "../lib/elysium";
 import { cn } from "../lib/format";
-import { explorerContract, explorerToken, explorerTx, formatHype, isDeployed, mint, readState, type MintState } from "../lib/nft";
+import { checkLists, explorerContract, explorerToken, explorerTx, formatHype, isDeployed, mint, readState, type MintState } from "../lib/nft";
 import { logoMark } from "../components/ui/icons";
 
 const C = site.collection;
@@ -203,6 +203,93 @@ function MintCard() {
   );
 }
 
+const isAddress = (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a.trim());
+
+function WhitelistCheck() {
+  const { user } = useApp();
+  const W = site.whitelist;
+  const [addr, setAddr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ free: boolean; whitelist: boolean; addr: string } | null>(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (user?.address) setAddr((a) => a || user.address);
+  }, [user?.address]);
+
+  const check = async (e: FormEvent) => {
+    e.preventDefault();
+    const a = addr.trim();
+    setErr("");
+    setRes(null);
+    if (!isAddress(a)) return setErr("Enter a wallet address that starts with 0x (42 characters).");
+    setBusy(true);
+    try {
+      setRes({ ...(await checkLists(a)), addr: a });
+    } catch {
+      setErr("Couldn't reach Elysium. Try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const tiers = [
+    { k: "free" as const, name: "Free mint list", detail: "10 TUD · free · max 1 per wallet" },
+    { k: "whitelist" as const, name: "Whitelist", detail: "50 TUD · 0.1 HYPE · max 2 per wallet" },
+  ];
+
+  return (
+    <section id="whitelist" className="scroll-mt-28 border-t border-line py-14">
+      <h2 className="text-[32px] font-bold tracking-[-0.04em] sm:text-[40px]">{W.title}</h2>
+      <p className="mt-2 max-w-xl text-muted">{W.note}</p>
+      <div className="mt-8 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <form onSubmit={check} className="rounded-3xl border border-line-strong bg-panel p-5 sm:p-6">
+          <label htmlFor="wl-addr" className="text-[13px] text-muted">Wallet address</label>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <input
+              id="wl-addr"
+              value={addr}
+              onChange={(e) => setAddr(e.target.value)}
+              placeholder="0x…"
+              spellCheck={false}
+              autoComplete="off"
+              disabled={!isDeployed}
+              className="tnum h-12 w-full min-w-0 rounded-xl sm:flex-1 border border-line-strong bg-canvas/60 px-4 text-[16px] outline-none placeholder:text-subtle focus:border-up disabled:opacity-50"
+            />
+            <button type="submit" disabled={!isDeployed || busy} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-up px-6 text-[15px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a] disabled:opacity-40">
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}Check
+            </button>
+          </div>
+          {!isDeployed && <p className="mt-3 text-[13px] text-subtle">{W.soon}</p>}
+          {err && <p className="mt-3 text-[13px] text-down">{err}</p>}
+          {res && (
+            <p className={cn("mt-3 text-[14px]", res.free || res.whitelist ? "text-up" : "text-muted")}>
+              {res.free || res.whitelist
+                ? `You're in: ${[res.free && "Free mint list", res.whitelist && "Whitelist"].filter(Boolean).join(" and ")}.`
+                : "This wallet isn't on either list. You can still mint in the public phase."}
+            </p>
+          )}
+        </form>
+        <ul className="grid gap-3">
+          {tiers.map((t) => {
+            const on = res ? res[t.k] : null;
+            return (
+              <li key={t.k} className={cn("flex items-center gap-4 rounded-2xl border p-4", on ? "border-up/50 bg-up/10" : "border-line bg-panel")}>
+                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full text-[14px] font-semibold", on ? "bg-up text-canvas" : "bg-raised text-muted")}>
+                  {on == null ? "?" : on ? "✓" : "–"}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-medium">{t.name}</span>
+                  <span className="block text-[13px] text-subtle">{t.detail}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 function MysteryCard({ n }: { n: number }) {
   return (
     <div className="relative aspect-square overflow-hidden rounded-2xl border border-line bg-raised">
@@ -246,6 +333,8 @@ export function HomePage() {
           {site.hero.cta}
         </button>
       </section>
+
+      <WhitelistCheck />
 
       {/* Collection */}
       <section id="collection" className="scroll-mt-28 border-t border-line py-14">

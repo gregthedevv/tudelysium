@@ -445,7 +445,7 @@ function WhitelistCheck() {
     <div className="grid content-start gap-3">
       <form onSubmit={check} aria-disabled={!live} className={cn("rounded-3xl border p-5 sm:p-6", live ? "border-line-strong bg-panel" : "border-line bg-panel/60")}>
         <div className="flex items-center justify-between gap-3">
-          <h3 className={cn("text-[18px] font-semibold tracking-[-0.02em]", !live && "text-muted")}>Whitelist checker</h3>
+          <h2 className={cn("text-[18px] font-semibold tracking-[-0.02em]", !live && "text-muted")}>Check your wallet</h2>
           {!live && <span className="rounded-full bg-raised px-2.5 py-1 text-[12px] text-muted">Soon</span>}
         </div>
         <label htmlFor="wl-addr" className="mt-4 block text-[13px] text-subtle">Wallet address</label>
@@ -503,9 +503,8 @@ function WhitelistSection() {
     <section id="whitelist" className="scroll-mt-28 border-t border-line py-14">
       <h2 className="text-[32px] font-bold tracking-[-0.04em] sm:text-[40px]">{W.title}</h2>
       <p className="mt-2 max-w-xl text-muted">{W.note}</p>
-      <div className="mt-8 grid gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="mt-8 max-w-[760px]">
         <WhitelistTasks />
-        <WhitelistCheck />
       </div>
     </section>
   );
@@ -519,6 +518,19 @@ function MysteryCard({ n }: { n: number }) {
       </div>
       <span className="tnum absolute bottom-2 left-2 rounded-full bg-canvas/70 px-2 py-0.5 text-[11px] text-muted">#{n}</span>
       <span className="absolute right-2 top-2 rounded-full bg-canvas/70 px-2 py-0.5 text-[11px] text-muted">?</span>
+    </div>
+  );
+}
+
+/** Whitelist checker page (#checker). */
+export function CheckerPage() {
+  return (
+    <div className="mx-auto max-w-[560px] px-4 pb-16 pt-8 sm:px-6 md:pt-12">
+      <h1 className="text-[32px] font-bold tracking-[-0.04em] sm:text-[40px]">Whitelist checker</h1>
+      <p className="mt-2 text-muted">See if your wallet is on the free mint list or the whitelist.</p>
+      <div className="mt-6">
+        <WhitelistCheck />
+      </div>
     </div>
   );
 }

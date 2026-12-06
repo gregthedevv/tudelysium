@@ -36,7 +36,7 @@ export function Navbar() {
   };
   const goTo = (target: string) => {
     setOpen(false);
-    if (target === "mint") return navigate("mint");
+    if (target === "mint" || target === "checker") return navigate(target);
     if (page !== "home") navigate("home");
     scrollToId(target);
   };

@@ -3,10 +3,10 @@ import type { PageId } from "../config/site";
 import { revoke, type Eip1193Provider } from "./wallet";
 
 /**
- * Tiny hash router + app state. Pages: #home, #mint (mint page), #terms, #privacy.
+ * Tiny hash router + app state. Pages: #home, #mint (mint page), #checker (whitelist checker), #terms, #privacy.
  */
 
-const PAGES: PageId[] = ["home", "mint", "terms", "privacy", "signup", "signin"];
+const PAGES: PageId[] = ["home", "mint", "checker", "terms", "privacy", "signup", "signin"];
 
 interface Route {
   page: PageId;

@@ -3,12 +3,12 @@ import { AppProvider, useApp } from "./lib/app-state";
 import { Navbar } from "./components/layout/Navbar";
 import { Footer } from "./components/layout/Footer";
 import { WalletModal } from "./components/layout/WalletModal";
-import { HomePage, MintPage } from "./pages/Mint";
+import { CheckerPage, HomePage, MintPage } from "./pages/Mint";
 import { PrivacyPage, TermsPage } from "./pages/Legal";
 
 function Routes() {
   const { page } = useApp();
-  const Page = { home: HomePage, mint: MintPage, terms: TermsPage, privacy: PrivacyPage, signup: HomePage, signin: HomePage }[page];
+  const Page = { home: HomePage, mint: MintPage, checker: CheckerPage, terms: TermsPage, privacy: PrivacyPage, signup: HomePage, signin: HomePage }[page];
   return (
     <>
       <Navbar />

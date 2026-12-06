@@ -4,7 +4,7 @@
  * what the site shows before the contract address is set.
  */
 
-export type PageId = "home" | "mint" | "terms" | "privacy" | "signup" | "signin";
+export type PageId = "home" | "mint" | "checker" | "terms" | "privacy" | "signup" | "signin";
 
 export const site = {
   brand: {
@@ -24,6 +24,7 @@ export const site = {
     links: [
       { label: "Mint", target: "mint" },
       { label: "Whitelist", target: "whitelist" },
+      { label: "WL Checker", target: "checker" },
       { label: "Collection", target: "collection" },
       { label: "FAQ", target: "faq" },
     ],

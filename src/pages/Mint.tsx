@@ -382,7 +382,7 @@ function WhitelistTasks() {
           )}
         >
           {sending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {!WL_ENDPOINT ? "Entries open soon" : sent ? "Entry sent" : "Submit entry"}
+          {sent ? "Entry sent" : "Submit entry"}
         </button>
         <p className={cn("mt-3 text-[12px] leading-relaxed", msg ? (msg.ok ? "text-up" : "text-down") : "text-subtle")}>
           {msg
@@ -393,7 +393,9 @@ function WhitelistTasks() {
                 ? `Tick the required task first: ${requiredLeft.map((t) => t.title).join(", ")}.`
                 : !valid.reply || !valid.wallet
                   ? "Add your reply link and wallet to send your entry."
-                  : "Ready to send. One entry per wallet."}
+                  : !WL_ENDPOINT
+                    ? "Entries aren't open yet. Your link and wallet stay saved here."
+                    : "Ready to send. One entry per wallet."}
         </p>
       </div>
     </form>

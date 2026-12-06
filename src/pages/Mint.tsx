@@ -204,36 +204,121 @@ function MintCard() {
 }
 
 const TASKS_KEY = "tud-whitelist-tasks";
-const loadDone = (): string[] => {
-  try {
-    const v = JSON.parse(localStorage.getItem(TASKS_KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-};
+const ENTRY_KEY = "tud-whitelist-entry";
+/** Google Apps Script web app that appends entries to a Sheet (see scripts/whitelist-sheet.gs). */
+const WL_ENDPOINT = ((import.meta.env.VITE_WL_ENDPOINT as string | undefined) ?? "").trim();
 
-/** Whitelist tasks: a personal checklist. Ticks are kept in this browser only; the team verifies entries. */
+const isAddress = (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a.trim());
+const isReplyLink = (u: string) => /^https:\/\/(www\.)?(x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/status\/\d{5,25}(\?.*)?$/.test(u.trim());
+
+function load<T>(key: string, fallback: T, ok: (v: unknown) => boolean): T {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? "null");
+    return ok(v) ? (v as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function store(key: string, v: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+interface Entry {
+  reply: string;
+  wallet: string;
+  sentWallet: string;
+}
+const EMPTY: Entry = { reply: "", wallet: "", sentWallet: "" };
+
+/**
+ * Whitelist tasks. Ticks are a personal checklist kept in this browser. The reply link and wallet are sent
+ * to the team's Sheet (VITE_WL_ENDPOINT); the team verifies entries by hand.
+ */
 function WhitelistTasks() {
+  const { user } = useApp();
   const tasks = site.whitelist.tasks;
-  const [done, setDone] = useState<string[]>(loadDone);
-  const save = (next: string[]) => {
+  const [done, setDone] = useState<string[]>(() => load(TASKS_KEY, [], Array.isArray));
+  const [entry, setEntry] = useState<Entry>(() => ({ ...EMPTY, ...load<Partial<Entry>>(ENTRY_KEY, {}, (v) => !!v && typeof v === "object") }));
+  const [sending, setSending] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    if (user?.address) setEntry((e) => (e.wallet ? e : { ...e, wallet: user.address }));
+  }, [user?.address]);
+  useEffect(() => store(ENTRY_KEY, entry), [entry]);
+
+  const valid = { reply: isReplyLink(entry.reply), wallet: isAddress(entry.wallet) };
+  const isDone = (t: (typeof tasks)[number]) => ("input" in t && t.input ? valid[t.input] : done.includes(t.id));
+  const toggle = (id: string) => {
+    const next = done.includes(id) ? done.filter((d) => d !== id) : [...done, id];
     setDone(next);
+    store(TASKS_KEY, next);
+  };
+  const count = tasks.filter(isDone).length;
+  const requiredLeft = tasks.filter((t) => "required" in t && t.required && !isDone(t));
+  const sent = !!entry.sentWallet && entry.sentWallet.toLowerCase() === entry.wallet.trim().toLowerCase();
+  const ready = valid.reply && valid.wallet && requiredLeft.length === 0;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!WL_ENDPOINT || !ready || sending) return;
+    setSending(true);
+    setMsg(null);
     try {
-      localStorage.setItem(TASKS_KEY, JSON.stringify(next));
+      const wallet = entry.wallet.trim();
+      const res = await fetch(WL_ENDPOINT, {
+        method: "POST",
+        body: JSON.stringify({ wallet, reply: entry.reply.trim(), tasks: tasks.filter(isDone).map((t) => t.id) }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || j.ok === false) throw new Error();
+      setEntry((x) => ({ ...x, sentWallet: wallet }));
+      setMsg({ ok: true, text: j.duplicate ? "This wallet is already entered. You're all set." : "Entry sent. Good luck in the draw!" });
     } catch {
-      /* storage unavailable */
+      setMsg({ ok: false, text: "Couldn't send your entry. Check your connection and try again." });
+    } finally {
+      setSending(false);
     }
   };
-  const toggle = (id: string) => save(done.includes(id) ? done.filter((d) => d !== id) : [...done, id]);
-  const count = tasks.filter((t) => done.includes(t.id)).length;
-  const all = count === tasks.length;
+
+  const field = (kind: "reply" | "wallet") => {
+    const v = entry[kind];
+    const bad = v.trim() !== "" && !valid[kind];
+    return (
+      <div className="mt-3 w-full">
+        <label htmlFor={`wl-${kind}`} className="sr-only">{kind === "reply" ? "Link to your reply on X" : "Wallet address"}</label>
+        <input
+          id={`wl-${kind}`}
+          value={v}
+          onChange={(e) => {
+            setMsg(null);
+            setEntry((x) => ({ ...x, [kind]: e.target.value }));
+          }}
+          placeholder={kind === "reply" ? "https://x.com/you/status/…" : "0x…"}
+          inputMode={kind === "reply" ? "url" : "text"}
+          spellCheck={false}
+          autoComplete="off"
+          aria-invalid={bad}
+          className={cn("tnum h-11 w-full rounded-xl border bg-canvas/60 px-3.5 text-[16px] outline-none placeholder:text-subtle", bad ? "border-down/60" : valid[kind] ? "border-up/50" : "border-line-strong focus:border-up")}
+        />
+        {bad && (
+          <p className="mt-1.5 text-[12px] text-down">
+            {kind === "reply" ? "Paste the link to your reply, like https://x.com/you/status/123…" : "A wallet address starts with 0x and has 42 characters."}
+          </p>
+        )}
+      </div>
+    );
+  };
 
   return (
-    <div className="rounded-3xl border border-line-strong bg-panel p-5 sm:p-6">
+    <form onSubmit={submit} className="rounded-3xl border border-line-strong bg-panel p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-[18px] font-semibold tracking-[-0.02em]">Tasks</h3>
-        <span className={cn("tnum rounded-full px-2.5 py-1 text-[12px]", all ? "bg-up/15 text-up" : "bg-raised text-muted")}>
+        <span className={cn("tnum rounded-full px-2.5 py-1 text-[12px]", count === tasks.length ? "bg-up/15 text-up" : "bg-raised text-muted")}>
           {count}/{tasks.length} done
         </span>
       </div>
@@ -242,20 +327,28 @@ function WhitelistTasks() {
       </div>
       <ol className="mt-5 space-y-2">
         {tasks.map((t, i) => {
-          const ok = done.includes(t.id);
+          const ok = isDone(t);
+          const input = "input" in t ? t.input : undefined;
           return (
-            <li key={t.id} className={cn("flex items-center gap-3 rounded-2xl border p-3", ok ? "border-up/40 bg-up/10" : "border-line bg-canvas/50")}>
-              <button
-                onClick={() => toggle(t.id)}
-                aria-pressed={ok}
-                aria-label={ok ? `Mark "${t.title}" as not done` : `Mark "${t.title}" as done`}
-                className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full text-[13px] font-semibold transition-colors", ok ? "bg-up text-canvas" : "bg-raised text-muted hover:text-fg")}
-              >
-                {ok ? <Check className="h-4 w-4" /> : i + 1}
-              </button>
+            <li key={t.id} className={cn("flex flex-wrap items-center gap-3 rounded-2xl border p-3", ok ? "border-up/40 bg-up/10" : "border-line bg-canvas/50")}>
+              {input ? (
+                <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full text-[13px] font-semibold", ok ? "bg-up text-canvas" : "bg-raised text-muted")} aria-hidden="true">
+                  {ok ? <Check className="h-4 w-4" /> : i + 1}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggle(t.id)}
+                  aria-pressed={ok}
+                  aria-label={ok ? `Mark "${t.title}" as not done` : `Mark "${t.title}" as done`}
+                  className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full text-[13px] font-semibold transition-colors", ok ? "bg-up text-canvas" : "bg-raised text-muted hover:text-fg")}
+                >
+                  {ok ? <Check className="h-4 w-4" /> : i + 1}
+                </button>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className={cn("text-[14px] font-medium", ok && "text-muted line-through")}>{t.title}</span>
+                  <span className={cn("text-[14px] font-medium", ok && !input && "text-muted line-through")}>{t.title}</span>
                   {"required" in t && t.required && <span className="rounded-full bg-up/15 px-2 py-0.5 text-[11px] font-semibold text-up">Required</span>}
                 </span>
                 <span className="block text-[12px] text-subtle">{t.detail}</span>
@@ -265,26 +358,48 @@ function WhitelistTasks() {
                   href={t.url}
                   target="_blank"
                   rel="noreferrer"
-                  onClick={() => !ok && toggle(t.id)}
+                  onClick={() => !ok && !input && toggle(t.id)}
                   className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-up px-4 text-[13px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a]"
                 >
                   {t.cta} <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
-              ) : (
+              ) : t.cta ? (
                 <span className="flex h-10 shrink-0 items-center rounded-full bg-raised px-4 text-[13px] text-subtle">Soon</span>
-              )}
+              ) : null}
+              {input && field(input)}
             </li>
           );
         })}
       </ol>
-      <p className="mt-4 text-[12px] leading-relaxed text-subtle">
-        {all ? "All done. The team reviews entries by hand; check back for the result." : "Tap a number to tick a task off. Ticks stay in this browser only."}
-      </p>
-    </div>
+
+      <div className="mt-5 border-t border-line pt-5">
+        <button
+          type="submit"
+          disabled={!WL_ENDPOINT || !ready || sending || sent}
+          className={cn(
+            "flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition-colors",
+            WL_ENDPOINT && ready && !sent ? "bg-up text-canvas hover:bg-[#ffe27a]" : "cursor-not-allowed bg-raised text-subtle",
+          )}
+        >
+          {sending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {!WL_ENDPOINT ? "Entries open soon" : sent ? "Entry sent" : "Submit entry"}
+        </button>
+        <p className={cn("mt-3 text-[12px] leading-relaxed", msg ? (msg.ok ? "text-up" : "text-down") : "text-subtle")}>
+          {msg
+            ? msg.text
+            : sent
+              ? "Your entry is in. Change the wallet to send a new one."
+              : requiredLeft.length
+                ? `Tick the required task first: ${requiredLeft.map((t) => t.title).join(", ")}.`
+                : !valid.reply || !valid.wallet
+                  ? "Add your reply link and wallet to send your entry."
+                  : "Ready to send. One entry per wallet."}
+        </p>
+      </div>
+    </form>
   );
 }
 
-const isAddress = (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a.trim());
 
 function WhitelistCheck() {
   const { user } = useApp();

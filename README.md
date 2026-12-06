@@ -41,6 +41,18 @@ Optional: verify the contract on the Elysium explorer (Blockscout) → **Verify 
 compiler `v0.8.24+commit.e11b9ed9`, upload the file from **Download verification JSON**, paste the constructor
 arguments shown after deploy.
 
+## Whitelist entries (Google Sheet)
+
+The Whitelist section's tasks collect an X reply link and a wallet. Entries go to a Google Sheet:
+
+1. Create a Google Sheet → **Extensions → Apps Script** → paste [`scripts/whitelist-sheet.gs`](scripts/whitelist-sheet.gs) → Save.
+2. **Deploy → New deployment → Web app**, *Execute as: Me*, *Who has access: Anyone* → copy the `/exec` URL.
+3. Vercel → **Environment Variables**: `VITE_WL_ENDPOINT` = that URL → **Redeploy**.
+
+Until it's set, the submit button reads "Entries open soon". Each wallet gets one row (time, wallet, reply link, tasks).
+Check the reply links by hand. To draw 50 at random, add a column `=RAND()` next to the entries, sort by it, and take
+the first 50; then add those wallets on `/deploy.html` → **Add to Whitelist**.
+
 ## 2. Artwork and reveal
 
 Before reveal every duck shows `public/metadata/hidden.json` (a "Revealing soon" card).

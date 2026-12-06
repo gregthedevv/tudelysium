@@ -231,11 +231,7 @@ export function MintPage() {
       {/* Hero + mint */}
       <section className="grid items-center gap-10 pb-12 pt-10 md:grid-cols-[minmax(0,1fr)_420px] md:pt-16">
         <div>
-          <span className="tnum inline-flex items-center gap-2 rounded-full border border-line-strong bg-panel px-3 py-1.5 text-[12px] uppercase tracking-[0.14em] text-muted">
-            <span className="h-2 w-2 rounded-full bg-up" />
-            {site.hero.kicker}
-          </span>
-          <h1 className="mt-5 text-[52px] font-bold leading-[0.95] tracking-[-0.05em] sm:text-[80px]">{site.hero.title}</h1>
+          <h1 className="text-[52px] font-bold leading-[0.95] tracking-[-0.05em] sm:text-[80px]">{site.hero.title}</h1>
           <p className="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed text-muted sm:text-[19px]">{site.hero.lede}</p>
         </div>
         <MintCard />

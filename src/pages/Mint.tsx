@@ -227,6 +227,38 @@ function store(key: string, v: unknown) {
   }
 }
 
+/**
+ * Sends an entry to the Apps Script web app as a JSONP GET (a <script> tag). Apps Script answers
+ * through a redirect, which mobile browsers often block for fetch(); a script tag isn't affected.
+ */
+function sendEntry(params: Record<string, string>): Promise<{ ok: boolean; duplicate?: boolean; error?: string }> {
+  return new Promise((resolve, reject) => {
+    const cb = `__tudwl${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const el = document.createElement("script");
+    const w = window as unknown as Record<string, unknown>;
+    const done = () => {
+      clearTimeout(timer);
+      delete w[cb];
+      el.remove();
+    };
+    const timer = setTimeout(() => {
+      done();
+      reject(new Error("timeout"));
+    }, 20000);
+    w[cb] = (data: { ok: boolean; duplicate?: boolean; error?: string }) => {
+      done();
+      resolve(data && typeof data === "object" ? data : { ok: false });
+    };
+    el.onerror = () => {
+      done();
+      reject(new Error("network"));
+    };
+    const q = new URLSearchParams({ ...params, callback: cb });
+    el.src = `${WL_ENDPOINT}${WL_ENDPOINT.includes("?") ? "&" : "?"}${q}`;
+    document.head.appendChild(el);
+  });
+}
+
 interface Entry {
   reply: string;
   wallet: string;
@@ -270,12 +302,8 @@ function WhitelistTasks() {
     setMsg(null);
     try {
       const wallet = entry.wallet.trim();
-      const res = await fetch(WL_ENDPOINT, {
-        method: "POST",
-        body: JSON.stringify({ wallet, reply: entry.reply.trim(), tasks: tasks.filter(isDone).map((t) => t.id) }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok || j.ok === false) throw new Error();
+      const j = await sendEntry({ wallet, reply: entry.reply.trim(), tasks: tasks.filter(isDone).map((t) => t.id).join(",") });
+      if (!j.ok) throw new Error(j.error);
       setEntry((x) => ({ ...x, sentWallet: wallet }));
       setMsg({ ok: true, text: j.duplicate ? "This wallet is already entered. You're all set." : "Entry sent. Good luck in the draw!" });
     } catch {

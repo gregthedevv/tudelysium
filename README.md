@@ -49,6 +49,9 @@ The Whitelist section's tasks collect an X reply link and a wallet. Entries go t
 2. **Deploy → New deployment → Web app**, *Execute as: Me*, *Who has access: Anyone* → copy the `/exec` URL.
 3. Vercel → **Environment Variables**: `VITE_WL_ENDPOINT` = that URL → **Redeploy**.
 
+After changing the script, use **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (the URL stays the same).
+Opening the URL in a browser shows `{"ok":true,"status":"ready"}` when it's live.
+
 Until it's set, the Submit entry button stays grey. Each wallet gets one row (time, wallet, reply link, tasks).
 Check the reply links by hand. To draw 50 at random, add a column `=RAND()` next to the entries, sort by it, and take
 the first 50; then add those wallets on `/deploy.html` → **Add to Whitelist**.

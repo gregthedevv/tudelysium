@@ -36,14 +36,15 @@ export function Navbar() {
   };
   const goTo = (target: string) => {
     setOpen(false);
-    if (page !== "mint") navigate("mint");
+    if (target === "mint") return navigate("mint");
+    if (page !== "home") navigate("home");
     scrollToId(target);
   };
 
   return (
     <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
       <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-4 rounded-full border border-line-strong bg-panel/80 pl-4 pr-2 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.8)] backdrop-blur-xl">
-        <Logo onClick={() => goTo("mint")} />
+        <Logo onClick={() => { setOpen(false); navigate("home"); }} />
         <nav className="mx-auto hidden items-center gap-1 md:flex" aria-label="Main">
           {site.app.links.map((l) => (
             <button key={l.target} onClick={() => goTo(l.target)} className="rounded-full px-4 py-2 text-[14px] text-muted transition-colors hover:text-fg">

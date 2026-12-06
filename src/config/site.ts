@@ -4,7 +4,7 @@
  * what the site shows before the contract address is set.
  */
 
-export type PageId = "mint" | "terms" | "privacy" | "signup" | "signin";
+export type PageId = "home" | "mint" | "terms" | "privacy" | "signup" | "signin";
 
 export const site = {
   brand: {
@@ -44,6 +44,7 @@ export const site = {
   hero: {
     kicker: "111 ducks on Elysium",
     title: "The Ughly Duck",
+    cta: "Mint TUD",
     lede: "111 hand-made ducks that never made it into the pretty pond. Minted on Elysium, the fast Layer 2 next to Hyperliquid.",
   },
 
@@ -53,7 +54,7 @@ export const site = {
     closed: "Mint is closed right now",
     notListed: "Not on the list for this phase",
     soldOut: "Sold out",
-    cta: (n: number) => `Mint ${n} ${n === 1 ? "duck" : "ducks"}`,
+    cta: (n: number) => `Mint ${n} TUD`,
     connect: "Connect wallet to mint",
     switch: "Switch to Elysium",
     gasNote: "You pay the mint price plus a small HYPE gas fee on Elysium.",

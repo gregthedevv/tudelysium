@@ -3,10 +3,10 @@ import type { PageId } from "../config/site";
 import { revoke, type Eip1193Provider } from "./wallet";
 
 /**
- * Tiny hash router + app state. Pages: #mint (home), #terms, #privacy.
+ * Tiny hash router + app state. Pages: #home, #mint (mint page), #terms, #privacy.
  */
 
-const PAGES: PageId[] = ["mint", "terms", "privacy", "signup", "signin"];
+const PAGES: PageId[] = ["home", "mint", "terms", "privacy", "signup", "signin"];
 
 interface Route {
   page: PageId;
@@ -44,8 +44,8 @@ const Ctx = createContext<AppState | null>(null);
 
 function parseHash(): Route {
   const h = window.location.hash.replace(/^#/, "");
-  // Sign-in/sign-up are a wallet modal, not pages; anything unknown (incl. section anchors) shows the mint page
-  const page = PAGES.includes(h as PageId) && !["signin", "signup"].includes(h) ? (h as PageId) : "mint";
+  // Sign-in/sign-up are a wallet modal, not pages; anything unknown (incl. section anchors) shows the home page
+  const page = PAGES.includes(h as PageId) && !["signin", "signup"].includes(h) ? (h as PageId) : "home";
   return { page, symbol: "" };
 }
 

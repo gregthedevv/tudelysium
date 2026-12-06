@@ -32,7 +32,7 @@ function PhaseList({ st }: { st: MintState | null }) {
                 {done && <span className="text-[11px] text-subtle">Ended</span>}
               </span>
               <span className="block text-[12px] text-subtle">
-                {p.who} · max {max}/wallet · {cap ? (live ? `${live.minted}/${cap} ducks` : `${cap} ducks`) : "rest of supply"}
+                {p.who} · max {max}/wallet · {cap ? (live ? `${live.minted}/${cap} TUD` : `${cap} TUD`) : "rest of supply"}
               </span>
             </span>
             <span className="tnum shrink-0 text-[14px]">{price === "0" ? "Free" : `${price} HYPE`}</span>
@@ -105,7 +105,7 @@ function MintCard() {
     setMsg(null);
     try {
       const res = await mint(user.provider, user.address, qty, st.price, (hash) => setMsg({ ok: true, text: "Minting… waiting for Elysium to confirm.", hash }));
-      setMsg({ ok: true, text: `Minted ${res.ids.length === 1 ? "duck" : "ducks"} ${res.ids.map((i) => `#${i}`).join(", ")}. Welcome to the pond.`, hash: res.hash, ids: res.ids });
+      setMsg({ ok: true, text: `Minted TUD ${res.ids.map((i) => `#${i}`).join(", ")}. Welcome to the pond.`, hash: res.hash, ids: res.ids });
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
     } finally {
@@ -215,7 +215,17 @@ function MysteryCard({ n }: { n: number }) {
   );
 }
 
+/** Dedicated mint page (#mint): the mint card on its own. */
 export function MintPage() {
+  return (
+    <div className="mx-auto max-w-[480px] px-4 pb-16 pt-8 sm:px-6 md:pt-12">
+      <MintCard />
+    </div>
+  );
+}
+
+export function HomePage() {
+  const { navigate } = useApp();
   const G = site.gallery;
   const facts = [
     { k: "Supply", v: String(C.supply) },
@@ -228,13 +238,13 @@ export function MintPage() {
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-6">
-      {/* Hero + mint */}
-      <section className="grid items-center gap-10 pb-12 pt-10 md:grid-cols-[minmax(0,1fr)_420px] md:pt-16">
-        <div>
-          <h1 className="text-[52px] font-bold leading-[0.95] tracking-[-0.05em] sm:text-[80px]">{site.hero.title}</h1>
-          <p className="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed text-muted sm:text-[19px]">{site.hero.lede}</p>
-        </div>
-        <MintCard />
+      {/* Hero */}
+      <section className="pb-12 pt-10 md:pt-16">
+        <h1 className="text-[52px] font-bold leading-[0.95] tracking-[-0.05em] sm:text-[80px]">{site.hero.title}</h1>
+        <p className="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed text-muted sm:text-[19px]">{site.hero.lede}</p>
+        <button onClick={() => navigate("mint")} className="mt-8 h-12 rounded-full bg-up px-7 text-[15px] font-semibold text-canvas transition-colors hover:bg-[#ffe27a]">
+          {site.hero.cta}
+        </button>
       </section>
 
       {/* Collection */}
@@ -243,7 +253,7 @@ export function MintPage() {
         <p className="mt-2 max-w-xl text-muted">{G.note}</p>
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {G.previews.length
-            ? G.previews.map((src, i) => <img key={src} src={src} alt={`Duck preview ${i + 1}`} className="aspect-square w-full rounded-2xl border border-line object-cover" loading="lazy" />)
+            ? G.previews.slice(0, 20).map((src, i) => <img key={src} src={src} alt={`Duck preview ${i + 1}`} className="aspect-square w-full rounded-2xl border border-line object-cover" loading="lazy" />)
             : [4, 5, 6, 7, 8, 9].map((n) => <MysteryCard key={n} n={n} />)}
         </div>
         <dl className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

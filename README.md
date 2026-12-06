@@ -72,6 +72,12 @@ with the folder URL ending in `/` (e.g. `https://<your-domain>/metadata/`). When
 
 The logo is `src/assets/logo.jpg` (navbar, cards); the tab icons are `public/favicon.png` and `public/apple-touch-icon.png`.
 
+## Pages
+
+`/` (home: intro, collection, FAQ), `/mint`, `/whitelist` (tasks + entry), `/checker` (whitelist checker), `/terms`,
+`/privacy`. `vercel.json` rewrites every path without a file extension to `index.html`, so these open directly;
+files such as `/deploy.html` are still served as they are. Old `#mint`-style links redirect to the path.
+
 ## Run locally
 
 ```bash

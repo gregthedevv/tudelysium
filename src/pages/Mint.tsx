@@ -497,16 +497,19 @@ function WhitelistCheck() {
   );
 }
 
-function WhitelistSection() {
+/** Whitelist page (/whitelist): the tasks and entry form. */
+export function WhitelistPage() {
   const W = site.whitelist;
   return (
-    <section id="whitelist" className="scroll-mt-28 border-t border-line py-14">
-      <h2 className="text-[32px] font-bold tracking-[-0.04em] sm:text-[40px]">{W.title}</h2>
-      <p className="mt-2 max-w-xl text-muted">{W.note}</p>
-      <div className="mt-8 max-w-[760px]">
-        <WhitelistTasks />
-      </div>
-    </section>
+    <div className="mx-auto max-w-[760px] px-4 pb-16 pt-8 sm:px-6 md:pt-12">
+      <section id="whitelist">
+        <h1 className="text-[32px] font-bold tracking-[-0.04em] sm:text-[40px]">{W.title}</h1>
+        <p className="mt-2 max-w-xl text-muted">{W.note}</p>
+        <div className="mt-6">
+          <WhitelistTasks />
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -573,8 +576,6 @@ export function HomePage() {
       </section>
 
       <div className="h-12" />
-      <WhitelistSection />
-
       {/* Collection */}
       <section id="collection" className="scroll-mt-28 border-t border-line py-14">
         <h2 className="text-[32px] font-bold tracking-[-0.04em] sm:text-[40px]">{G.title}</h2>

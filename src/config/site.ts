@@ -4,7 +4,7 @@
  * what the site shows before the contract address is set.
  */
 
-export type PageId = "home" | "mint" | "checker" | "terms" | "privacy" | "signup" | "signin";
+export type PageId = "home" | "mint" | "whitelist" | "checker" | "terms" | "privacy" | "signup" | "signin";
 
 export const site = {
   brand: {

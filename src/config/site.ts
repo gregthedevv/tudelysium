@@ -67,12 +67,12 @@ export const site = {
     /** Set to true to switch on the wallet checker (it also needs VITE_NFT_CONTRACT). */
     checkerLive: false,
     soon: "Opens soon. Come back here to see if your wallet made the list.",
-    /** Whitelist tasks. Put the real link in `url`; a task with no link shows "Soon". */
+    /** Whitelist tasks. Put the real link in `url`; a task with no link shows "Soon". `required` adds a Required badge. */
     tasks: [
-      { id: "follow", title: "Follow The Ughly Duck on X", detail: "Turn on notifications so you catch the mint.", cta: "Follow", url: "" },
+      { id: "follow", title: "Follow @tudnftclub on X", detail: "Turn on notifications so you catch the mint.", cta: "Follow", url: "https://x.com/tudnftclub", required: true },
       { id: "repost", title: "Like and repost the whitelist post", detail: "The pinned post on our X profile.", cta: "Repost", url: "" },
       { id: "tag", title: "Tag 3 friends", detail: "In the replies of the whitelist post.", cta: "Reply", url: "" },
-      { id: "discord", title: "Join the Discord", detail: "Say hi in the pond and get the Duckling role.", cta: "Join", url: "" },
+      { id: "telegram", title: "Join the Telegram", detail: "Say hi in the pond and get mint news first.", cta: "Join", url: "https://t.me/tudnftclub1" },
       { id: "wallet", title: "Drop your wallet", detail: "Reply to the whitelist post with your Elysium (0x…) address.", cta: "Open post", url: "" },
     ],
   },
@@ -242,7 +242,7 @@ export const site = {
       { label: "Terms", page: "terms" as PageId },
       { label: "Privacy", page: "privacy" as PageId },
     ],
-    /** Add the collection's X profile when it exists, e.g. "https://x.com/..." */
-    x: "",
+    x: "https://x.com/tudnftclub",
+    telegram: "https://t.me/tudnftclub1",
   },
 } as const;

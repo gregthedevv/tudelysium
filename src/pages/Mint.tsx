@@ -254,7 +254,10 @@ function WhitelistTasks() {
                 {ok ? <Check className="h-4 w-4" /> : i + 1}
               </button>
               <span className="min-w-0 flex-1">
-                <span className={cn("block text-[14px] font-medium", ok && "text-muted line-through")}>{t.title}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className={cn("text-[14px] font-medium", ok && "text-muted line-through")}>{t.title}</span>
+                  {"required" in t && t.required && <span className="rounded-full bg-up/15 px-2 py-0.5 text-[11px] font-semibold text-up">Required</span>}
+                </span>
                 <span className="block text-[12px] text-subtle">{t.detail}</span>
               </span>
               {t.url ? (

@@ -2,7 +2,7 @@ import { site } from "../../config/site";
 import { useApp } from "../../lib/app-state";
 import { NFT_ADDRESS, explorerContract, isDeployed } from "../../lib/nft";
 
-/** Footer: legal links, X profile (when set), contract link and disclaimer. */
+/** Footer: legal links, X and Telegram (when set), contract link and disclaimer. */
 export function Footer() {
   const { navigate } = useApp();
   const F = site.footer;
@@ -19,6 +19,11 @@ export function Footer() {
           {F.x && (
             <a href={F.x} target="_blank" rel="noreferrer" className="transition-colors hover:text-fg">
               X
+            </a>
+          )}
+          {F.telegram && (
+            <a href={F.telegram} target="_blank" rel="noreferrer" className="transition-colors hover:text-fg">
+              Telegram
             </a>
           )}
           {isDeployed && (

@@ -35,16 +35,26 @@ const ERRORS: Record<string, string> = {
 const word = (v: bigint | string) => (typeof v === "bigint" ? v.toString(16) : v.replace(/^0x/, "").toLowerCase()).padStart(64, "0");
 
 let rpcId = 0;
+const limited = (m: string) => /rate limit|too many requests/i.test(m);
 async function rpc<T>(method: string, params: unknown[]): Promise<T> {
-  const r = await fetch(ELYSIUM.rpcUrl, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }),
-  });
-  if (!r.ok) throw new Error(`Elysium RPC error ${r.status}`);
-  const j = await r.json();
-  if (j.error) throw Object.assign(new Error(j.error.message ?? "RPC error"), { data: j.error.data });
-  return j.result as T;
+  // The public Elysium RPC rate-limits busy moments (like a mint): retry with a growing pause
+  for (let i = 0; ; i++) {
+    const r = await fetch(ELYSIUM.rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }),
+    });
+    const busy = r.status === 429;
+    const j = busy ? null : r.ok ? await r.json() : null;
+    if (!busy && !r.ok) throw new Error(`Elysium RPC error ${r.status}`);
+    if (j && !j.error) return j.result as T;
+    if (i < 4 && (busy || limited(j?.error?.message ?? ""))) {
+      await new Promise((res) => setTimeout(res, 800 * 2 ** i));
+      continue;
+    }
+    if (busy || limited(j?.error?.message ?? "")) throw new Error("Elysium is busy right now. Try again in a moment.");
+    throw Object.assign(new Error(j.error.message ?? "RPC error"), { data: j.error.data });
+  }
 }
 
 const callRaw = (data: string) => rpc<string>("eth_call", [{ to: NFT_ADDRESS, data }, "latest"]);

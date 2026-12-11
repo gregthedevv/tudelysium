@@ -11,7 +11,8 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 ///         Each phase has its own price, per-wallet cap and phase cap. Metadata starts hidden.
 ///         Phases run either by hand (setPhase) or on a timer (startSchedule): Free mint 30 min,
 ///         then Whitelist 30 min, then Public 1 hour, then the mint closes. Durations can be changed.
-/// @dev Token ids run from 1 to MAX_SUPPLY. The owner can never raise MAX_SUPPLY.
+/// @dev Ducks #1–10 are the owner reserve, minted at deploy on top of MAX_SUPPLY.
+///      MAX_SUPPLY ducks (#11 onward) are left for the mint. The owner can never raise it.
 contract UghlyDuck is ERC721, Ownable {
     using Strings for uint256;
 
@@ -27,10 +28,13 @@ contract UghlyDuck is ERC721, Ownable {
         bool allowlistOnly;   // only addresses on this phase's allowlist
     }
 
-    /// @notice Ducks #1–10 are minted to the deployer (owner) inside the deploy transaction.
+    /// @notice Ducks #1–10 are minted to the deployer (owner) inside the deploy transaction,
+    ///         on top of MAX_SUPPLY.
     uint256 public constant OWNER_RESERVE = 10;
 
+    /// @notice Ducks available to mint (not counting the owner reserve).
     uint256 public immutable MAX_SUPPLY;
+    /// @notice Every duck in existence, owner reserve included (OWNER_RESERVE + MAX_SUPPLY at most).
     uint256 public totalSupply;
     uint8 public phase; // manual phase, used when no schedule runs; CLOSED until the owner starts one
 
@@ -83,7 +87,7 @@ contract UghlyDuck is ERC721, Ownable {
         uint256[3] memory caps,
         string memory hiddenURI_
     ) ERC721(name_, symbol_) Ownable(msg.sender) {
-        require(maxSupply_ > OWNER_RESERVE, "bad supply");
+        require(maxSupply_ > 0, "bad supply");
         MAX_SUPPLY = maxSupply_;
         _hiddenURI = hiddenURI_;
         phaseDuration[FREE] = 30 minutes;
@@ -107,7 +111,7 @@ contract UghlyDuck is ERC721, Ownable {
         PhaseConfig memory c = phaseConfig[p];
         if (c.allowlistOnly && !allowlist[p][msg.sender]) revert NotAllowlisted();
         if (quantity == 0) revert ZeroQuantity();
-        if (totalSupply + quantity > MAX_SUPPLY) revert SoldOut();
+        if (mintedSupply() + quantity > MAX_SUPPLY) revert SoldOut();
         if (c.cap != 0 && phaseMinted[p] + quantity > c.cap) revert PhaseSoldOut();
         if (mintedIn[p][msg.sender] + quantity > c.maxPerWallet) revert WalletLimit();
         if (msg.value != c.price * quantity) revert WrongPayment();
@@ -166,10 +170,10 @@ contract UghlyDuck is ERC721, Ownable {
         emit AllowlistSet(p, changed, allowed);
     }
 
-    /// @notice Mint to any address for free (team, giveaways). Capped by MAX_SUPPLY only.
+    /// @notice Mint to any address for free (team, giveaways). Counts toward MAX_SUPPLY.
     function ownerMint(address to, uint256 quantity) external onlyOwner {
         if (quantity == 0) revert ZeroQuantity();
-        if (totalSupply + quantity > MAX_SUPPLY) revert SoldOut();
+        if (mintedSupply() + quantity > MAX_SUPPLY) revert SoldOut();
         _mintMany(to, quantity);
     }
 
@@ -237,7 +241,7 @@ contract UghlyDuck is ERC721, Ownable {
         )
     {
         currentPhase = activePhase();
-        minted = totalSupply;
+        minted = mintedSupply();
         maxSupply = MAX_SUPPLY;
         if (currentPhase != CLOSED) {
             PhaseConfig memory c = phaseConfig[currentPhase];
@@ -248,6 +252,11 @@ contract UghlyDuck is ERC721, Ownable {
             userMinted = mintedIn[currentPhase][user];
             userAllowed = !c.allowlistOnly || allowlist[currentPhase][user];
         }
+    }
+
+    /// @notice Ducks minted out of MAX_SUPPLY (the owner reserve isn't counted).
+    function mintedSupply() public view returns (uint256) {
+        return totalSupply - OWNER_RESERVE;
     }
 
     function revealed() public view returns (bool) {

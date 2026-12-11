@@ -159,7 +159,7 @@ contract UghlyDuckTest is Test {
     }
 
     function test_FullSellThroughNeverAbove111() public {
-        // owner reserve 10 + free 10 + whitelist 50 + public fills the rest (41)
+        // free 10 + whitelist 50 + public fills the rest (51); owner reserve 10 is extra
         duck.setPhase(1);
         for (uint256 i = 0; i < 10; ++i) {
             address a = address(uint160(0x4000 + i));
@@ -176,7 +176,7 @@ contract UghlyDuckTest is Test {
             duck.mint{value: 2 * WL}(2);
         }
         duck.setPhase(3);
-        for (uint256 i = 0; i < 20; ++i) {
+        for (uint256 i = 0; i < 25; ++i) {
             address a = address(uint160(0x6000 + i));
             vm.deal(a, 1 ether);
             vm.prank(a);
@@ -186,7 +186,8 @@ contract UghlyDuckTest is Test {
         vm.deal(a1, 1 ether);
         vm.prank(a1);
         duck.mint{value: PUB}(1);
-        assertEq(duck.totalSupply(), 111);
+        assertEq(duck.mintedSupply(), 111);
+        assertEq(duck.totalSupply(), 121);
 
         address a2 = address(uint160(0x7001));
         vm.deal(a2, 1 ether);
@@ -195,7 +196,7 @@ contract UghlyDuckTest is Test {
         duck.mint{value: PUB}(1);
         vm.expectRevert(UghlyDuck.SoldOut.selector);
         duck.ownerMint(bob, 1);
-        assertEq(address(duck).balance, 50 * WL + 41 * PUB);
+        assertEq(address(duck).balance, 50 * WL + 51 * PUB);
     }
 
     function test_MintInfo() public {
@@ -204,7 +205,7 @@ contract UghlyDuckTest is Test {
         vm.prank(bob);
         duck.mint{value: WL}(1);
         (uint8 ph, uint256 minted, uint256 max, uint256 price, uint256 mpw, uint256 cap, uint256 pm, uint256 um, bool ok) = duck.mintInfo(bob);
-        assertEq(ph, 2); assertEq(minted, 11); assertEq(max, 111); assertEq(price, WL);
+        assertEq(ph, 2); assertEq(minted, 1); assertEq(max, 111); assertEq(price, WL);
         assertEq(mpw, 2); assertEq(cap, 50); assertEq(pm, 1); assertEq(um, 1); assertTrue(ok);
         (, , , , , , , , bool ok2) = duck.mintInfo(carol);
         assertFalse(ok2);
@@ -287,11 +288,12 @@ contract UghlyDuckTest is Test {
         duck.setPhase(3);
         uint256 q = uint256(n) % 130 + 1;
         vm.deal(alice, 1000 ether);
-        bool over = q > 101; // 10 already minted to the owner
+        bool over = q > 111;
         vm.prank(alice);
         if (over) vm.expectRevert(UghlyDuck.SoldOut.selector);
         duck.mint{value: q * PUB}(q);
-        assertLe(duck.totalSupply(), 111);
+        assertLe(duck.mintedSupply(), 111);
+        assertLe(duck.totalSupply(), 121);
     }
 
     function test_OwnerReserveMintedAtDeploy() public view {
@@ -299,7 +301,10 @@ contract UghlyDuckTest is Test {
         assertEq(duck.totalSupply(), 10);
         assertEq(duck.balanceOf(address(this)), 10);
         for (uint256 id = 1; id <= 10; ++id) assertEq(duck.ownerOf(id), address(this));
-        assertEq(duck.phaseMinted(1) + duck.phaseMinted(2) + duck.phaseMinted(3), 0);
+        assertEq(duck.mintedSupply(), 0); // the mint still shows 0 / 111
+        (, uint256 minted, uint256 max,,,,,,) = duck.mintInfo(alice);
+        assertEq(minted, 0);
+        assertEq(max, 111);
     }
 
     /* ---------------- timed mint ---------------- */

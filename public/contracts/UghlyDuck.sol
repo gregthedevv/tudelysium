@@ -9,6 +9,8 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 /// @notice Fixed-supply ERC-721 collection on Elysium with three mint phases run one at a time:
 ///         1 Free mint (allowlist), 2 Whitelist (allowlist), 3 Public (anyone).
 ///         Each phase has its own price, per-wallet cap and phase cap. Metadata starts hidden.
+///         Phases run either by hand (setPhase) or on a timer (startSchedule): Free mint 30 min,
+///         then Whitelist 30 min, then Public 1 hour, then the mint closes. Durations can be changed.
 /// @dev Token ids run from 1 to MAX_SUPPLY. The owner can never raise MAX_SUPPLY.
 contract UghlyDuck is ERC721, Ownable {
     using Strings for uint256;
@@ -27,7 +29,12 @@ contract UghlyDuck is ERC721, Ownable {
 
     uint256 public immutable MAX_SUPPLY;
     uint256 public totalSupply;
-    uint8 public phase; // CLOSED until the owner starts a phase
+    uint8 public phase; // manual phase, used when no schedule runs; CLOSED until the owner starts one
+
+    /// @notice Start time of the timed mint (unix seconds). 0 = no schedule, `phase` decides.
+    uint256 public scheduleStart;
+    /// @notice Length of each phase in the timed mint, in seconds (index 1 free, 2 whitelist, 3 public).
+    uint256[4] public phaseDuration;
 
     mapping(uint8 => PhaseConfig) public phaseConfig;
     mapping(uint8 => uint256) public phaseMinted;
@@ -40,6 +47,8 @@ contract UghlyDuck is ERC721, Ownable {
     string private _hiddenURI;    // before reveal: one URI for every token
 
     event PhaseSet(uint8 phase);
+    event ScheduleSet(uint256 start);
+    event DurationsSet(uint256 free, uint256 whitelist, uint256 publicSale);
     event PhaseConfigSet(uint8 indexed phase, uint256 price, uint256 maxPerWallet, uint256 cap, bool allowlistOnly);
     event AllowlistSet(uint8 indexed phase, uint256 changed, bool allowed);
     event Revealed(string baseURI);
@@ -74,6 +83,9 @@ contract UghlyDuck is ERC721, Ownable {
         require(maxSupply_ > 0, "bad supply");
         MAX_SUPPLY = maxSupply_;
         _hiddenURI = hiddenURI_;
+        phaseDuration[FREE] = 30 minutes;
+        phaseDuration[WHITELIST] = 30 minutes;
+        phaseDuration[PUBLIC] = 60 minutes;
         for (uint8 i = 0; i < 3; ++i) {
             _setPhaseConfig(i + 1, prices[i], maxPerWallet[i], caps[i], i + 1 != PUBLIC);
         }
@@ -82,7 +94,7 @@ contract UghlyDuck is ERC721, Ownable {
     /* ---------------- mint ---------------- */
 
     function mint(uint256 quantity) external payable {
-        uint8 p = phase;
+        uint8 p = activePhase();
         if (p == CLOSED) revert MintClosed();
         PhaseConfig memory c = phaseConfig[p];
         if (c.allowlistOnly && !allowlist[p][msg.sender]) revert NotAllowlisted();
@@ -99,11 +111,32 @@ contract UghlyDuck is ERC721, Ownable {
 
     /* ---------------- owner ---------------- */
 
-    /// @notice Start a phase (1 free, 2 whitelist, 3 public) or close the mint (0).
+    /// @notice Start a phase (1 free, 2 whitelist, 3 public) or close the mint (0) by hand.
+    ///         Stops a running schedule.
     function setPhase(uint8 newPhase) external onlyOwner {
         if (newPhase > PUBLIC) revert BadPhase();
         phase = newPhase;
+        if (scheduleStart != 0) {
+            scheduleStart = 0;
+            emit ScheduleSet(0);
+        }
         emit PhaseSet(newPhase);
+    }
+
+    /// @notice Run the mint on a timer from `start` (unix seconds; 0 = now):
+    ///         Free mint, then Whitelist, then Public, each for its phaseDuration, then closed.
+    function startSchedule(uint256 start) external onlyOwner {
+        if (start == 0) start = block.timestamp;
+        scheduleStart = start;
+        emit ScheduleSet(start);
+    }
+
+    /// @notice Change the timed mint's phase lengths (seconds). 0 skips that phase.
+    function setPhaseDurations(uint256 freeSecs, uint256 whitelistSecs, uint256 publicSecs) external onlyOwner {
+        phaseDuration[FREE] = freeSecs;
+        phaseDuration[WHITELIST] = whitelistSecs;
+        phaseDuration[PUBLIC] = publicSecs;
+        emit DurationsSet(freeSecs, whitelistSecs, publicSecs);
     }
 
     function setPhaseConfig(uint8 p, uint256 price, uint256 maxPerWallet, uint256 cap, bool allowlistOnly) external onlyOwner {
@@ -162,6 +195,23 @@ contract UghlyDuck is ERC721, Ownable {
 
     /* ---------------- views ---------------- */
 
+    /// @notice The phase minting happens in right now (schedule if one is set, otherwise `phase`).
+    function activePhase() public view returns (uint8) {
+        uint256 t = scheduleStart;
+        if (t == 0) return phase;
+        if (block.timestamp < t) return CLOSED;
+        for (uint8 p = FREE; p <= PUBLIC; ++p) {
+            t += phaseDuration[p];
+            if (block.timestamp < t) return p;
+        }
+        return CLOSED;
+    }
+
+    /// @notice Timed mint settings: start (0 = none) and the three phase lengths in seconds.
+    function schedule() external view returns (uint256 start, uint256 freeSecs, uint256 whitelistSecs, uint256 publicSecs) {
+        return (scheduleStart, phaseDuration[FREE], phaseDuration[WHITELIST], phaseDuration[PUBLIC]);
+    }
+
     /// @notice Everything the mint page needs in one call.
     function mintInfo(address user)
         external
@@ -178,7 +228,7 @@ contract UghlyDuck is ERC721, Ownable {
             bool userAllowed
         )
     {
-        currentPhase = phase;
+        currentPhase = activePhase();
         minted = totalSupply;
         maxSupply = MAX_SUPPLY;
         if (currentPhase != CLOSED) {

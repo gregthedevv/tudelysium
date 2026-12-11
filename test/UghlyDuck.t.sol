@@ -293,4 +293,74 @@ contract UghlyDuckTest is Test {
         duck.mint{value: q * PUB}(q);
         assertLe(duck.totalSupply(), 111);
     }
+
+    /* ---------------- timed mint ---------------- */
+
+    function test_ScheduleDefaults() public view {
+        (uint256 start, uint256 f, uint256 w, uint256 p) = duck.schedule();
+        assertEq(start, 0);
+        assertEq(f, 30 minutes);
+        assertEq(w, 30 minutes);
+        assertEq(p, 60 minutes);
+    }
+
+    function test_ScheduleRunsPhasesThenCloses() public {
+        uint256 t0 = block.timestamp + 100;
+        duck.startSchedule(t0);
+        assertEq(duck.activePhase(), 0); // not started yet
+
+        vm.warp(t0);
+        assertEq(duck.activePhase(), 1);
+        _list(1, alice);
+        vm.prank(alice);
+        duck.mint(1);
+
+        vm.warp(t0 + 30 minutes - 1);
+        assertEq(duck.activePhase(), 1);
+        vm.warp(t0 + 30 minutes);
+        assertEq(duck.activePhase(), 2);
+        (uint8 cp,,,,,,,,) = duck.mintInfo(alice);
+        assertEq(cp, 2);
+
+        vm.warp(t0 + 60 minutes);
+        assertEq(duck.activePhase(), 3);
+        vm.prank(bob);
+        duck.mint{value: PUB}(1);
+
+        vm.warp(t0 + 120 minutes - 1);
+        assertEq(duck.activePhase(), 3);
+        vm.warp(t0 + 120 minutes);
+        assertEq(duck.activePhase(), 0);
+        vm.prank(carol);
+        vm.expectRevert(UghlyDuck.MintClosed.selector);
+        duck.mint{value: PUB}(1);
+    }
+
+    function test_ScheduleStartNowAndManualOverride() public {
+        duck.startSchedule(0);
+        assertEq(duck.scheduleStart(), block.timestamp);
+        assertEq(duck.activePhase(), 1);
+        duck.setPhase(3); // manual takes over and stops the timer
+        assertEq(duck.scheduleStart(), 0);
+        assertEq(duck.activePhase(), 3);
+    }
+
+    function test_SetPhaseDurations() public {
+        duck.setPhaseDurations(0, 10 minutes, 20 minutes); // skip free mint
+        duck.startSchedule(0);
+        assertEq(duck.activePhase(), 2);
+        vm.warp(block.timestamp + 10 minutes);
+        assertEq(duck.activePhase(), 3);
+        vm.warp(block.timestamp + 20 minutes);
+        assertEq(duck.activePhase(), 0);
+    }
+
+    function test_ScheduleOnlyOwner() public {
+        vm.startPrank(alice);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
+        duck.startSchedule(0);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
+        duck.setPhaseDurations(1, 1, 1);
+        vm.stopPrank();
+    }
 }

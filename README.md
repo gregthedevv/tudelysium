@@ -63,9 +63,9 @@ Before reveal every duck shows `public/metadata/hidden.json` (a "Revealing soon"
 
 `public/metadata/1.json … 121.json` are ready: #1–111 use the 111 collection images (`public/images/`, in the
 gallery order of `src/config/site.ts`), #112–121 (owner reserve) use `public/images/reserve/112–121.png`.
-Image links point to `https://tudelysium.vercel.app`; regenerate them if the site moves to another domain.
+Image links point to `https://tudnftclub.com`; regenerate them if the site moves to another domain.
 
-To reveal: `/deploy.html` → step 4 → **Reveal** with `https://tudelysium.vercel.app/metadata/` → check on the
+To reveal: `/deploy.html` → step 4 → **Reveal** with `https://tudnftclub.com/metadata/` → check on the
 explorer / OpenSea (Refresh metadata) → **Lock metadata** when everything looks right.
 
 ## 3. Logo

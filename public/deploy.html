@@ -90,6 +90,18 @@
       <textarea id="al" rows="5" style="font:inherit;font-size:16px;width:100%;padding:11px 14px;border:1px solid #3a362d;border-radius:12px;margin:0 0 10px;background:#201e19;color:#fbf7ec" placeholder="0x…" spellcheck="false"></textarea>
       <button id="alF">Add to Free mint list</button><button id="alW">Add to Whitelist</button>
       <button id="alFr" class="alt">Remove from Free</button><button id="alWr" class="alt">Remove from Whitelist</button>
+      <label for="pcP" style="margin-top:12px">Phase settings (price, max per wallet, cap, list only)</label>
+      <button id="bWlFree">Make Whitelist free</button>
+      <div class="row">
+        <div><label for="pcP">Phase</label><select id="pcP" style="font:inherit;font-size:16px;width:100%;padding:11px 14px;border:1px solid #3a362d;border-radius:12px;margin:0 0 10px;background:#201e19;color:#fbf7ec"><option value="1">1 Free mint</option><option value="2" selected>2 Whitelist</option><option value="3">3 Public</option></select></div>
+        <div><label for="pcPr">Price (HYPE)</label><input id="pcPr" inputmode="decimal" placeholder="0" /></div>
+      </div>
+      <div class="row">
+        <div><label for="pcM">Max/wallet</label><input id="pcM" inputmode="numeric" placeholder="2" /></div>
+        <div><label for="pcC">Cap (0 = rest)</label><input id="pcC" inputmode="numeric" placeholder="50" /></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input id="pcL" type="checkbox" style="width:auto;margin:0" /> List only (only allowlisted wallets can mint)</label>
+      <button id="bPc" class="alt">Save phase settings</button>
       <label for="ck" style="margin-top:12px">Check a wallet</label>
       <input id="ck" placeholder="0x…" spellcheck="false" />
       <button id="bCk" class="alt">Check lists</button>
@@ -254,6 +266,12 @@
     } catch (e) { say('o3', esc(errText(e)), 'err'); $('b3').disabled = false; }
   };
 
+  const CFG = {};
+  const fillPc = () => {
+    const c = CFG[Number($('pcP').value)];
+    if (!c) return;
+    $('pcPr').value = fmtHype(c[0]); $('pcM').value = String(c[1]); $('pcC').value = String(c[2]); $('pcL').checked = c[3] === 1n;
+  };
   const status = async () => {
     const ca = $('ca').value.trim();
     if (!isAddr(ca)) throw new Error('Paste a valid contract address.');
@@ -269,6 +287,7 @@
     ]);
     const rows = [1, 2, 3].map((i) => {
       const c = ws(more[(i - 1) * 3]), pm = more[(i - 1) * 3 + 1], ac = more[(i - 1) * 3 + 2];
+      CFG[i] = c;
       const cap = c[2] === 0n ? 'rest' : String(c[2]);
       return `<tr><td>${PHASES[i]}${Number(ph) === i ? ' <b style="color:#ffd43b">LIVE</b>' : ''}</td><td>${fmtHype(c[0])} HYPE · max ${c[1]} · ${pm}/${cap}${c[3] === 1n ? ' · list ' + ac : ' · open'}</td></tr>`;
     }).join('');
@@ -284,6 +303,7 @@
     $('mg').style.display = account && owner.toLowerCase() === account.toLowerCase() ? 'block' : 'none';
     if (account && owner.toLowerCase() !== account.toLowerCase()) $('o4').insertAdjacentHTML('beforeend', '<p class="err">Connect the owner wallet to manage it.</p>');
     $('s4').classList.add('done');
+    fillPc();
   };
   $('b4').onclick = async () => { try { await status(); } catch (e) { say('o4', esc(errText(e)), 'err'); } };
 
@@ -311,6 +331,21 @@
   };
   [['alF', 1, true], ['alW', 2, true], ['alFr', 1, false], ['alWr', 2, false]].forEach(([id, p, on]) =>
     act(id, (on ? 'Add to ' : 'Remove from ') + PHASES[p] + ' list', () => SEL.setAllowlist + abi([BigInt(p), { a: parseList() }, on ? 1n : 0n])));
+  $('pcP').onchange = fillPc;
+  const SET_PHASE_CONFIG = '0xc898b469'; // setPhaseConfig(uint8,uint256,uint256,uint256,bool)
+  const phaseConfigData = (p, price, max, cap, listOnly) => {
+    if (max <= 0n) throw new Error('Max per wallet must be at least 1.');
+    return SET_PHASE_CONFIG + word(BigInt(p)) + word(price) + word(max) + word(cap) + word(listOnly ? 1n : 0n);
+  };
+  act('bWlFree', 'Make Whitelist free', () => {
+    const c = CFG[2];
+    if (!c) throw new Error('Load status first.');
+    return phaseConfigData(2, 0n, c[1], c[2], c[3] === 1n);
+  });
+  act('bPc', 'Save phase settings', () => {
+    const num = (id) => { const v = $(id).value.trim(); if (!/^\d+$/.test(v)) throw new Error('Max per wallet and cap must be whole numbers.'); return BigInt(v); };
+    return phaseConfigData(Number($('pcP').value), toWei($('pcPr').value || '0'), num('pcM'), num('pcC'), $('pcL').checked);
+  });
   $('bCk').onclick = async () => {
     try {
       const a = $('ck').value.trim(), ca = $('ca').value.trim();

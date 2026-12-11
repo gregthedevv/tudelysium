@@ -1,6 +1,6 @@
 # The Ugly Duck — mint site
 
-111 ERC-721 ducks (symbol **TUD**) on **Elysium mainnet** (Kinetiq, chain ID `99901`), minted in three phases:
+111 ERC-721 ducks (symbol **TUD**; #1–10 go to the owner in the deploy transaction, 101 are minted) on **Elysium mainnet** (Kinetiq, chain ID `99901`), minted in three phases:
 
 | Phase | Ducks | Price | Max per wallet | Who |
 | --- | --- | --- | --- | --- |

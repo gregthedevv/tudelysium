@@ -207,7 +207,7 @@ export const site = {
   },
 
   faq: [
-    { q: "How does the mint work?", a: "Three timed phases, one after another: Free mint 30 minutes, then Whitelist 30 minutes, then Public 1 hour, then the mint closes. Free mint: 10 ducks for the free mint list, 1 per wallet. Whitelist: free, 1 per wallet, first come first served with no phase cap. Public: whatever is left at 0.25 HYPE, 1 per wallet, open to everyone." },
+    { q: "How does the mint work?", a: "Three timed phases, one after another: Free mint 30 minutes, then Whitelist 30 minutes, then Public 1 hour, then the mint closes. Ducks #1–10 are kept by the team; the other 101 are minted. Free mint: 10 ducks for the free mint list, 1 per wallet. Whitelist: free, 1 per wallet, first come first served with no phase cap. Public: whatever is left at 0.25 HYPE, 1 per wallet, open to everyone." },
     { q: "How do I get on the free mint or whitelist?", a: "Follow the collection's announcements. Lists are set by the team before each phase starts; the mint card tells you if your wallet is on the list." },
     { q: "Can I mint in more than one phase?", a: "Yes. Limits count per phase, so a wallet on both lists can mint in free mint, whitelist and public." },
     { q: "Which network is it on?", a: "Elysium (chain 99901), Kinetiq's Layer 2 next to Hyperliquid. Gas is paid in HYPE. When you connect, your wallet is offered a switch to Elysium." },

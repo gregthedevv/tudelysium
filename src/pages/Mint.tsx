@@ -244,7 +244,7 @@ interface Entry {
 const EMPTY: Entry = { reply: "", wallet: "", sentWallet: "" };
 
 /**
- * Whitelist tasks. Ticks are a personal checklist kept in this browser. The reply link and wallet are sent
+ * Whitelist tasks. Ticks are a personal checklist kept in this browser. The wallet is sent
  * to the team's Google Form (site.whitelist.form); the team verifies entries by hand.
  */
 function WhitelistTasks() {
@@ -270,7 +270,7 @@ function WhitelistTasks() {
   const count = tasks.filter(isDone).length;
   const requiredLeft = tasks.filter((t) => "required" in t && t.required && !isDone(t));
   const sent = !!entry.sentWallet && entry.sentWallet.toLowerCase() === entry.wallet.trim().toLowerCase();
-  const ready = valid.reply && valid.wallet && requiredLeft.length === 0;
+  const ready = valid.wallet && requiredLeft.length === 0;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -395,10 +395,10 @@ function WhitelistTasks() {
               ? "Your entry is in. Change the wallet to send a new one."
               : requiredLeft.length
                 ? `Finish the required tasks first: ${requiredLeft.map((t) => t.title).join(", ")}.`
-                : !valid.reply || !valid.wallet
-                  ? "Add your reply link and wallet to send your entry."
+                : !valid.wallet
+                  ? "Add your wallet to send your entry."
                   : !WL_ENDPOINT
-                    ? "Entries aren't open yet. Your link and wallet stay saved here."
+                    ? "Entries aren't open yet. Your wallet stays saved here."
                     : "Ready to send."}
         </p>
       </div>

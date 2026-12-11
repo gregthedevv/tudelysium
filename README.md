@@ -43,7 +43,7 @@ arguments shown after deploy.
 
 ## Whitelist entries (Google Form)
 
-The Whitelist section's tasks collect an X reply link and a wallet and send them to a Google Form
+The Whitelist section's tasks (follow, like, retweet on X) collect a wallet and send it to a Google Form
 (**TUD Whitelist**), set in `src/config/site.ts` → `whitelist.form`. Answers land in the form's **Responses** tab;
 tap **Link to Sheets** there for a spreadsheet.
 
@@ -52,7 +52,7 @@ To use another form: give it three short-answer questions (Wallet, Link reply X,
 form id into `whitelist.form`.
 
 Google doesn't tell the site whether a response was saved, and the form doesn't block repeats: remove duplicate
-wallets in the Sheet (**Data → Data cleanup → Remove duplicates**), check the reply links by hand, then draw 50 at
+wallets in the Sheet (**Data → Data cleanup → Remove duplicates**), check the X accounts by hand, then draw 50 at
 random (a `=RAND()` column, sort, take the first 50) and add them on `/deploy.html` → **Add to Whitelist**.
 
 ## 2. Artwork and reveal

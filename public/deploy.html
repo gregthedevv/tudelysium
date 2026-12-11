@@ -262,7 +262,18 @@
       if (maxes.some((m) => m <= 0n)) throw new Error('Max per wallet must be above 0 for every phase.');
       if (caps.reduce((a, c) => a + c, 0n) > supply) throw new Error('Phase caps add up to more than the supply.');
       const args = abi([{ s: $('nm').value.trim() }, { s: $('sy').value.trim() }, supply, ...prices, ...maxes, ...caps, { s: $('hu').value.trim() }]);
-      const r = await send('o3', { data: '0x' + bin + args, gas: '0x' + (4000000).toString(16) }, 'Deploy');
+      const data = '0x' + bin + args;
+      // Elysium is an Arbitrum Orbit chain: gas also pays for posting data to the parent chain, so a fixed
+      // limit can be too low. Ask the node, add 30% headroom; if that fails, let the wallet estimate.
+      say('o3', 'Estimating gas…');
+      let gas;
+      try {
+        const est = BigInt(await rpc('eth_estimateGas', [{ from: account, data }]));
+        gas = '0x' + ((est * 13n) / 10n).toString(16);
+      } catch (e) {
+        throw new Error('The deploy would fail: ' + (e?.message || e) + '. Check you have HYPE on Elysium for gas.');
+      }
+      const r = await send('o3', { data, gas }, 'Deploy');
       const addr = r.contractAddress;
       const owner = '0x' + (await rpc('eth_call', [{ to: addr, data: SEL.owner }, 'latest'])).slice(-40);
       $('o3').className = 'out';

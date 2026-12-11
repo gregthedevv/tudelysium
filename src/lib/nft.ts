@@ -58,6 +58,34 @@ async function rpc<T>(method: string, params: unknown[]): Promise<T> {
 }
 
 const callRaw = (data: string) => rpc<string>("eth_call", [{ to: NFT_ADDRESS, data }, "latest"]);
+
+/** Several eth_calls in one HTTP request (JSON-RPC batch), so a page load is one hit on the rate limit. */
+async function callBatch(datas: string[]): Promise<string[]> {
+  for (let i = 0; ; i++) {
+    let res: Response | null = null;
+    try {
+      res = await fetch(ELYSIUM.rpcUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(datas.map((data, k) => ({ jsonrpc: "2.0", id: k, method: "eth_call", params: [{ to: NFT_ADDRESS, data }, "latest"] }))),
+      });
+    } catch {
+      /* network hiccup: retry below */
+    }
+    const out = res && res.ok ? await res.json().catch(() => null) : null;
+    if (Array.isArray(out) && out.length === datas.length && out.every((x) => x && !x.error)) {
+      return out.sort((a, b) => a.id - b.id).map((x) => x.result as string);
+    }
+    const busy = !res || res.status === 429 || (Array.isArray(out) && out.some((x) => limited(x?.error?.message ?? ""))) || limited(out?.error?.message ?? "");
+    if (busy && i < 4) {
+      await new Promise((r) => setTimeout(r, 800 * 2 ** i));
+      continue;
+    }
+    if (busy) throw new Error("Elysium is busy right now. Try again in a moment.");
+    // Node without batch support (or one call failed): fall back to single calls
+    return Promise.all(datas.map(callRaw));
+  }
+}
 const words = (hex: string) => (hex.replace(/^0x/, "").match(/.{64}/g) ?? []).map((w) => BigInt("0x" + w));
 
 export type PhaseId = 0 | 1 | 2 | 3; // closed, free, whitelist, public
@@ -104,11 +132,11 @@ export function scheduleStatus(st: MintState, now: number): { kind: "manual" } |
 const ZERO = "0x0000000000000000000000000000000000000000";
 
 export async function readState(user?: string): Promise<MintState> {
-  const [info, sched, ownerRaw, ...rest] = await Promise.all([
-    callRaw(SEL.mintInfo + word(user ?? ZERO)),
-    callRaw(SEL.schedule).catch(() => "0x"),
-    callRaw(SEL.owner).catch(() => "0x"),
-    ...[1, 2, 3].flatMap((p) => [callRaw(SEL.phaseConfig + word(BigInt(p))), callRaw(SEL.phaseMinted + word(BigInt(p)))]),
+  const [info, sched, ownerRaw, ...rest] = await callBatch([
+    SEL.mintInfo + word(user ?? ZERO),
+    SEL.schedule,
+    SEL.owner,
+    ...[1, 2, 3].flatMap((p) => [SEL.phaseConfig + word(BigInt(p)), SEL.phaseMinted + word(BigInt(p))]),
   ]);
   const w = words(info);
   const phases: PhaseInfo[] = [1, 2, 3].map((id, i) => {

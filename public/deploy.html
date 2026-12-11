@@ -176,7 +176,24 @@
   const fmtHype = (wei) => { const w = wei / 10n ** 18n, f = (wei % 10n ** 18n).toString().padStart(18, '0').slice(0, 6).replace(/0+$/, ''); return w + (f ? '.' + f : ''); };
   // The public Elysium RPC rate-limits busy moments: retry a few times with a growing pause
   const limited = (m) => /rate limit|too many requests|429/i.test(m || '');
+  // Reads go through the connected wallet's own node when it's on Elysium (no shared rate limit),
+  // and fall back to the public RPC.
+  const viaWallet = async (method, params) => {
+    if (!eth || !account) return undefined;
+    try {
+      if ((await eth.request({ method: 'eth_chainId' })) !== CHAIN) return undefined;
+      return await eth.request({ method, params });
+    } catch (e) {
+      if (method === 'eth_call' || method === 'eth_estimateGas') throw e; // a real revert: report it
+      return undefined;
+    }
+  };
   const rpc = async (method, params = []) => {
+    const w = await viaWallet(method, params);
+    if (w !== undefined) return w;
+    return publicRpc(method, params);
+  };
+  const publicRpc = async (method, params = []) => {
     for (let i = 0; ; i++) {
       let j;
       try {

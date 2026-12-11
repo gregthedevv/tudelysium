@@ -1,0 +1,11 @@
+{
+  "name": "The Ugly Duck #50",
+  "description": "The Ugly Duck: 111 hand-made ducks that never made it into the pretty pond, on Elysium.",
+  "image": "https://tudelysium.vercel.app/images/63.jpg",
+  "attributes": [
+    {
+      "trait_type": "Edition",
+      "value": "Collection"
+    }
+  ]
+}

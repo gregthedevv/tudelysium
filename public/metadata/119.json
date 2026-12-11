@@ -1,0 +1,11 @@
+{
+  "name": "The Ugly Duck #119",
+  "description": "The Ugly Duck: 111 hand-made ducks that never made it into the pretty pond, on Elysium. Team reserve.",
+  "image": "https://tudelysium.vercel.app/images/reserve/119.png",
+  "attributes": [
+    {
+      "trait_type": "Edition",
+      "value": "Team reserve"
+    }
+  ]
+}

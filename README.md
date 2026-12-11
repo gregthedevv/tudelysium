@@ -61,14 +61,12 @@ random (a `=RAND()` column, sort, take the first 50) and add them on `/deploy.ht
 
 Before reveal every duck shows `public/metadata/hidden.json` (a "Revealing soon" card).
 
-To reveal, upload one JSON per token, named `1.json` … `111.json`, each like:
+`public/metadata/1.json … 121.json` are ready: #1–111 use the 111 collection images (`public/images/`, in the
+gallery order of `src/config/site.ts`), #112–121 (owner reserve) use `public/images/reserve/112–121.png`.
+Image links point to `https://tudelysium.vercel.app`; regenerate them if the site moves to another domain.
 
-```json
-{ "name": "The Ugly Duck #1", "description": "…", "image": "https://<host>/images/1.png", "attributes": [] }
-```
-
-They can live in this repo (`public/metadata/` + `public/images/`) or on IPFS. Then on `/deploy.html` → **Reveal**
-with the folder URL ending in `/` (e.g. `https://<your-domain>/metadata/`). When everything looks right, **Lock metadata**.
+To reveal: `/deploy.html` → step 4 → **Reveal** with `https://tudelysium.vercel.app/metadata/` → check on the
+explorer / OpenSea (Refresh metadata) → **Lock metadata** when everything looks right.
 
 ## 3. Logo
 

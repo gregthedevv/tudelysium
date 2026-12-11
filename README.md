@@ -13,6 +13,11 @@
 - Web: React + Vite + Tailwind (`src/`), wallet-only sign-in with two confirmations, Elysium network switch
 - Owner tools: `/deploy.html` (compile, deploy and manage from your wallet, works in a phone wallet browser)
 
+## Live contract
+
+Elysium mainnet: [`0xb67986425ac6e77f5df3dbe8b1155aef4097b7be`](https://elysium.kinetiq.xyz/address/0xb67986425ac6e77f5df3dbe8b1155aef4097b7be)
+(owner `0x97BDcCB07d4682346E319DBC48d60a1F825756e3`). Set as `VITE_NFT_CONTRACT` in Vercel.
+
 ## What the contract does
 
 | Function | Who | Effect |

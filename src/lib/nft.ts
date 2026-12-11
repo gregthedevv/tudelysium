@@ -10,7 +10,10 @@ export const isDeployed = /^0x[0-9a-fA-F]{40}$/.test(NFT_ADDRESS);
 
 const SEL = {
   mintInfo: "0x4ba59aeb",
-  schedule: "0xb0604a26", // schedule() → start, free, whitelist, public (seconds)
+  schedule: "0xb0604a26",
+  owner: "0x8da5cb5b",
+  startSchedule: "0x746c7c3c", // startSchedule(uint256), 0 = now
+  setPhase: "0xc03afb59", // setPhase(uint8) // schedule() → start, free, whitelist, public (seconds)
   phaseConfig: "0xea5923d0",
   phaseMinted: "0x0c7f8b93",
   mint: "0xa0712d68",
@@ -69,6 +72,8 @@ export interface MintState {
   userMinted: number;
   userAllowed: boolean;
   phases: PhaseInfo[];
+  /** Contract owner (lowercase); only this wallet sees the start/stop controls */
+  owner: string;
   /** Timed mint: start (unix seconds, 0 = phases run by hand) and each phase's length in seconds */
   schedule: { start: number; durations: [number, number, number] };
 }
@@ -89,9 +94,10 @@ export function scheduleStatus(st: MintState, now: number): { kind: "manual" } |
 const ZERO = "0x0000000000000000000000000000000000000000";
 
 export async function readState(user?: string): Promise<MintState> {
-  const [info, sched, ...rest] = await Promise.all([
+  const [info, sched, ownerRaw, ...rest] = await Promise.all([
     callRaw(SEL.mintInfo + word(user ?? ZERO)),
     callRaw(SEL.schedule).catch(() => "0x"),
+    callRaw(SEL.owner).catch(() => "0x"),
     ...[1, 2, 3].flatMap((p) => [callRaw(SEL.phaseConfig + word(BigInt(p))), callRaw(SEL.phaseMinted + word(BigInt(p)))]),
   ]);
   const w = words(info);
@@ -110,6 +116,7 @@ export async function readState(user?: string): Promise<MintState> {
     userMinted: Number(w[7]),
     userAllowed: w[8] === 1n,
     phases,
+    owner: ownerRaw.length >= 42 ? ("0x" + ownerRaw.slice(-40)).toLowerCase() : "",
     schedule: (() => {
       const s = words(sched);
       return { start: Number(s[0] ?? 0n), durations: [Number(s[1] ?? 0n), Number(s[2] ?? 0n), Number(s[3] ?? 0n)] as [number, number, number] };
@@ -170,6 +177,36 @@ export async function mint(provider: Eip1193Provider, from: string, quantity: nu
   }
   throw new Error("Still pending. Check the explorer in a minute.");
 }
+
+/** Owner-only transaction (start / stop the mint). Dry-runs first so a wrong wallet fails before signing. */
+async function ownerTx(provider: Eip1193Provider, from: string, data: string, onSent?: (hash: string) => void): Promise<string> {
+  try {
+    await rpc("eth_call", [{ from, to: NFT_ADDRESS, data }, "latest"]);
+  } catch {
+    throw new Error("Only the owner wallet can do this.");
+  }
+  let hash: string;
+  try {
+    hash = (await provider.request({ method: "eth_sendTransaction", params: [{ from, to: NFT_ADDRESS, data }] })) as string;
+  } catch (e) {
+    throw friendly(e);
+  }
+  onSent?.(hash);
+  for (let i = 0; i < 180; i++) {
+    const r = await rpc<any>("eth_getTransactionReceipt", [hash]).catch(() => null);
+    if (r) {
+      if (r.status !== "0x1") throw new Error("The transaction failed on-chain.");
+      return hash;
+    }
+    await new Promise((res) => setTimeout(res, 1000));
+  }
+  throw new Error("Still pending. Check the explorer in a minute.");
+}
+
+/** Start the timed mint now: Free mint → Whitelist → Public, then closed. */
+export const startMintNow = (p: Eip1193Provider, from: string, onSent?: (h: string) => void) => ownerTx(p, from, SEL.startSchedule + word(0n), onSent);
+/** Close the mint right away (also stops the timer). */
+export const stopMint = (p: Eip1193Provider, from: string, onSent?: (h: string) => void) => ownerTx(p, from, SEL.setPhase + word(0n), onSent);
 
 export const explorerTx = (h: string) => `${ELYSIUM.explorerUrl}/tx/${h}`;
 export const explorerToken = (id: number) => `${ELYSIUM.explorerUrl}/token/${NFT_ADDRESS}/instance/${id}`;

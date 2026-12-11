@@ -4,7 +4,7 @@ import { site } from "../config/site";
 import { useApp } from "../lib/app-state";
 import { ELYSIUM, switchToElysium } from "../lib/elysium";
 import { cn } from "../lib/format";
-import { checkLists, explorerContract, explorerToken, explorerTx, formatHype, isDeployed, mint, readState, scheduleStatus, type MintState } from "../lib/nft";
+import { checkLists, explorerContract, explorerToken, explorerTx, formatHype, isDeployed, mint, readState, scheduleStatus, startMintNow, stopMint, type MintState } from "../lib/nft";
 import { logoMark } from "../components/ui/icons";
 
 const C = site.collection;
@@ -121,6 +121,32 @@ function MintCard() {
 
   useEffect(() => setQty((q) => Math.min(Math.max(1, q), maxQty)), [maxQty]);
 
+  const isOwner = !!user && !!st?.owner && user.address.toLowerCase() === st.owner;
+  const running = !!st && (st.phase !== 0 || timer?.kind === "before");
+  const [ownerBusy, setOwnerBusy] = useState(false);
+  const ownerAct = async (fn: typeof startMintNow, label: string) => {
+    if (!user?.provider) return;
+    setOwnerBusy(true);
+    setMsg(null);
+    try {
+      const hash = await fn(user.provider, user.address, (h) => setMsg({ ok: true, text: `${label}… waiting for Elysium to confirm.`, hash: h }));
+      setMsg({ ok: true, text: label === "Starting" ? "Mint started." : "Mint stopped.", hash });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setOwnerBusy(false);
+      void load();
+    }
+  };
+  const doStart = () => {
+    if (!confirm("Start the mint now? Free mint opens right away and the timer runs to the end.")) return;
+    void ownerAct(startMintNow, "Starting");
+  };
+  const doStop = () => {
+    if (!confirm("Stop the mint now? It closes for everyone.")) return;
+    void ownerAct(stopMint, "Stopping");
+  };
+
   const doMint = async () => {
     if (!user?.provider || !st) return;
     setBusy(true);
@@ -212,6 +238,29 @@ function MintCard() {
       </button>
 
       <p className="mt-3 text-center text-[12px] text-subtle">{isDeployed ? site.mint.gasNote : site.mint.soonNote}</p>
+
+      {isOwner && st && (
+        <div className="mt-4 rounded-2xl border border-dashed border-line-strong p-3">
+          <p className="text-[12px] uppercase tracking-[0.12em] text-subtle">Owner</p>
+          <p className="mt-1 text-[13px] text-muted">
+            {running
+              ? "The mint is running. Stop closes it right away."
+              : `Start runs ${PHASES.map((p, i) => `${p.name} ${fmtLen(Math.round((st.schedule.durations[i] || p.minutes * 60) / 60))}`).join(" → ")}, then closes.`}
+          </p>
+          <button
+            onClick={running ? doStop : doStart}
+            disabled={ownerBusy || wrongNetwork}
+            className={cn(
+              "mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition-colors disabled:opacity-50",
+              running ? "bg-down/15 text-down hover:bg-down/25" : "bg-fg text-canvas hover:opacity-90",
+            )}
+          >
+            {ownerBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+            {running ? "Stop mint" : "Start mint now"}
+          </button>
+          {wrongNetwork && <p className="mt-2 text-[12px] text-warn">Switch to Elysium first.</p>}
+        </div>
+      )}
       {loadErr && <p className="mt-2 text-center text-[12px] text-warn">Couldn't reach Elysium. Retrying…</p>}
 
       {msg && (

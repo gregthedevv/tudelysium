@@ -68,8 +68,8 @@
     <table style="margin:4px 0 10px">
       <tr><td style="color:#b8b09c">Phase</td><td style="text-align:left;color:#b8b09c">Price (HYPE)</td><td style="text-align:left;color:#b8b09c">Max/wallet</td><td style="text-align:left;color:#b8b09c">Cap (0 = rest)</td></tr>
       <tr><td>1 Free mint</td><td><input id="p1" value="0" inputmode="decimal" style="margin:4px 0" /></td><td><input id="m1" value="1" inputmode="numeric" style="margin:4px 0" /></td><td><input id="c1" value="10" inputmode="numeric" style="margin:4px 0" /></td></tr>
-      <tr><td>2 Whitelist</td><td><input id="p2" value="0" inputmode="decimal" style="margin:4px 0" /></td><td><input id="m2" value="2" inputmode="numeric" style="margin:4px 0" /></td><td><input id="c2" value="50" inputmode="numeric" style="margin:4px 0" /></td></tr>
-      <tr><td>3 Public</td><td><input id="p3" value="0.25" inputmode="decimal" style="margin:4px 0" /></td><td><input id="m3" value="2" inputmode="numeric" style="margin:4px 0" /></td><td><input id="c3" value="0" inputmode="numeric" style="margin:4px 0" /></td></tr>
+      <tr><td>2 Whitelist</td><td><input id="p2" value="0" inputmode="decimal" style="margin:4px 0" /></td><td><input id="m2" value="1" inputmode="numeric" style="margin:4px 0" /></td><td><input id="c2" value="50" inputmode="numeric" style="margin:4px 0" /></td></tr>
+      <tr><td>3 Public</td><td><input id="p3" value="0.25" inputmode="decimal" style="margin:4px 0" /></td><td><input id="m3" value="1" inputmode="numeric" style="margin:4px 0" /></td><td><input id="c3" value="0" inputmode="numeric" style="margin:4px 0" /></td></tr>
     </table>
     <p>Free mint and Whitelist only accept wallets on their list (add them in step 4). Public is open to everyone.</p>
     <button id="b3" disabled>Deploy contract</button>
@@ -91,7 +91,7 @@
       <button id="alF">Add to Free mint list</button><button id="alW">Add to Whitelist</button>
       <button id="alFr" class="alt">Remove from Free</button><button id="alWr" class="alt">Remove from Whitelist</button>
       <label for="pcP" style="margin-top:12px">Phase settings (price, max per wallet, cap, list only)</label>
-      <button id="bWlFree">Make Whitelist free</button>
+      <button id="bWlFree">Make Whitelist free</button><button id="bMax1">Max 1 per wallet (all phases)</button>
       <div class="row">
         <div><label for="pcP">Phase</label><select id="pcP" style="font:inherit;font-size:16px;width:100%;padding:11px 14px;border:1px solid #3a362d;border-radius:12px;margin:0 0 10px;background:#201e19;color:#fbf7ec"><option value="1">1 Free mint</option><option value="2" selected>2 Whitelist</option><option value="3">3 Public</option></select></div>
         <div><label for="pcPr">Price (HYPE)</label><input id="pcPr" inputmode="decimal" placeholder="0" /></div>
@@ -342,6 +342,24 @@
     if (!c) throw new Error('Load status first.');
     return phaseConfigData(2, 0n, c[1], c[2], c[3] === 1n);
   });
+  $('bMax1').onclick = async () => {
+    const btn = $('bMax1');
+    try {
+      btn.disabled = true;
+      if (!CFG[1]) throw new Error('Load status first.');
+      await ensureChain();
+      const todo = [1, 2, 3].filter((p) => CFG[p][1] !== 1n);
+      if (!todo.length) return say('o5', 'All phases are already max 1 per wallet.', 'ok');
+      for (const p of todo) {
+        const c = CFG[p];
+        const label = PHASES[p] + ': max 1 per wallet';
+        await send('o5', { to: $('ca').value.trim(), data: phaseConfigData(p, c[0], 1n, c[2], c[3] === 1n) }, label);
+      }
+      say('o5', 'Done: every phase is now max 1 per wallet.', 'ok');
+      await status();
+    } catch (e) { say('o5', esc(errText(e)), 'err'); }
+    btn.disabled = false;
+  };
   act('bPc', 'Save phase settings', () => {
     const num = (id) => { const v = $(id).value.trim(); if (!/^\d+$/.test(v)) throw new Error('Max per wallet and cap must be whole numbers.'); return BigInt(v); };
     return phaseConfigData(Number($('pcP').value), toWei($('pcPr').value || '0'), num('pcM'), num('pcC'), $('pcL').checked);

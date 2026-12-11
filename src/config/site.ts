@@ -38,7 +38,7 @@ export const site = {
     standard: "ERC-721",
     phases: [
       { id: 1, name: "Free mint", who: "Free mint list", price: "0", maxPerWallet: 1, cap: 10 },
-      { id: 2, name: "Whitelist", who: "Whitelist", price: "0", maxPerWallet: 1, cap: 50 },
+      { id: 2, name: "Whitelist (FCFS)", who: "Whitelist", price: "0", maxPerWallet: 1, cap: 50 },
       { id: 3, name: "Public", who: "Everyone", price: "0.25", maxPerWallet: 1, cap: 0 },
     ],
   },

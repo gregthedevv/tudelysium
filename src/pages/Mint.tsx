@@ -281,7 +281,7 @@ function WhitelistTasks() {
       const wallet = entry.wallet.trim();
       await sendEntry({ wallet, reply: entry.reply.trim(), tasks: tasks.filter(isDone).map((t) => t.id).join(", ") });
       setEntry((x) => ({ ...x, sentWallet: wallet }));
-      setMsg({ ok: true, text: "Entry sent. Good luck in the draw!" });
+      setMsg({ ok: true, text: "You're on the waitlist!" });
     } catch {
       setMsg({ ok: false, text: "Couldn't send your entry. Check your connection and try again." });
     } finally {
@@ -386,13 +386,13 @@ function WhitelistTasks() {
           )}
         >
           {sending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {sent ? "Entry sent" : "Submit entry"}
+          {sent ? "You're on the waitlist" : "Submit entry"}
         </button>
         <p className={cn("mt-3 text-[12px] leading-relaxed", msg ? (msg.ok ? "text-up" : "text-down") : "text-subtle")}>
           {msg
             ? msg.text
             : sent
-              ? "Your entry is in. Change the wallet to send a new one."
+              ? "You're on the waitlist. Change the wallet to send a new one."
               : requiredLeft.length
                 ? `Finish the required tasks first: ${requiredLeft.map((t) => t.title).join(", ")}.`
                 : !valid.wallet

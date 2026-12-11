@@ -11,8 +11,8 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 ///         Each phase has its own price, per-wallet cap and phase cap. Metadata starts hidden.
 ///         Phases run either by hand (setPhase) or on a timer (startSchedule): Free mint 30 min,
 ///         then Whitelist 30 min, then Public 1 hour, then the mint closes. Durations can be changed.
-/// @dev Ducks #1–10 are the owner reserve, minted at deploy on top of MAX_SUPPLY.
-///      MAX_SUPPLY ducks (#11 onward) are left for the mint. The owner can never raise it.
+/// @dev The mint hands out ducks #1…MAX_SUPPLY. The owner reserve is the 10 ids after that
+///      (#112–121 with a 111 supply), minted to the deployer at deploy. The owner can never raise MAX_SUPPLY.
 contract UghlyDuck is ERC721, Ownable {
     using Strings for uint256;
 
@@ -28,14 +28,15 @@ contract UghlyDuck is ERC721, Ownable {
         bool allowlistOnly;   // only addresses on this phase's allowlist
     }
 
-    /// @notice Ducks #1–10 are minted to the deployer (owner) inside the deploy transaction,
-    ///         on top of MAX_SUPPLY.
+    /// @notice Ducks #MAX_SUPPLY+1 … #MAX_SUPPLY+10 are minted to the deployer (owner) inside the
+    ///         deploy transaction, on top of MAX_SUPPLY.
     uint256 public constant OWNER_RESERVE = 10;
 
     /// @notice Ducks available to mint (not counting the owner reserve).
     uint256 public immutable MAX_SUPPLY;
     /// @notice Every duck in existence, owner reserve included (OWNER_RESERVE + MAX_SUPPLY at most).
     uint256 public totalSupply;
+    uint256 private _minted; // ducks minted out of MAX_SUPPLY; also the last mint id
     uint8 public phase; // manual phase, used when no schedule runs; CLOSED until the owner starts one
 
     /// @notice Start time of the timed mint (unix seconds). 0 = no schedule, `phase` decides.
@@ -96,8 +97,8 @@ contract UghlyDuck is ERC721, Ownable {
         for (uint8 i = 0; i < 3; ++i) {
             _setPhaseConfig(i + 1, prices[i], maxPerWallet[i], caps[i], i + 1 != PUBLIC);
         }
-        // Owner reserve: plain _mint (the deployer may be a contract wallet without onERC721Received)
-        for (uint256 id = 1; id <= OWNER_RESERVE; ++id) {
+        // Owner reserve after the mint ids; plain _mint (the deployer may be a contract wallet)
+        for (uint256 id = maxSupply_ + 1; id <= maxSupply_ + OWNER_RESERVE; ++id) {
             _mint(msg.sender, id);
         }
         totalSupply = OWNER_RESERVE;
@@ -256,7 +257,7 @@ contract UghlyDuck is ERC721, Ownable {
 
     /// @notice Ducks minted out of MAX_SUPPLY (the owner reserve isn't counted).
     function mintedSupply() public view returns (uint256) {
-        return totalSupply - OWNER_RESERVE;
+        return _minted;
     }
 
     function revealed() public view returns (bool) {
@@ -279,8 +280,9 @@ contract UghlyDuck is ERC721, Ownable {
     }
 
     function _mintMany(address to, uint256 quantity) private {
-        uint256 next = totalSupply;
-        totalSupply = next + quantity;
+        uint256 next = _minted;
+        _minted = next + quantity;
+        totalSupply += quantity;
         for (uint256 i = 1; i <= quantity; ++i) {
             _safeMint(to, next + i);
         }

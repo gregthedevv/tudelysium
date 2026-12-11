@@ -64,7 +64,7 @@ contract UghlyDuckTest is Test {
         _list(1, alice);
         vm.prank(alice);
         duck.mint(1);
-        assertEq(duck.ownerOf(11), alice); // 1–10 are the owner reserve
+        assertEq(duck.ownerOf(1), alice); // the mint starts at #1; the owner reserve is #112–121
 
         vm.prank(alice);
         vm.expectRevert(UghlyDuck.WalletLimit.selector);
@@ -296,11 +296,13 @@ contract UghlyDuckTest is Test {
         assertLe(duck.totalSupply(), 121);
     }
 
-    function test_OwnerReserveMintedAtDeploy() public view {
+    function test_OwnerReserveMintedAtDeploy() public {
         assertEq(duck.OWNER_RESERVE(), 10);
         assertEq(duck.totalSupply(), 10);
         assertEq(duck.balanceOf(address(this)), 10);
-        for (uint256 id = 1; id <= 10; ++id) assertEq(duck.ownerOf(id), address(this));
+        for (uint256 id = 112; id <= 121; ++id) assertEq(duck.ownerOf(id), address(this));
+        vm.expectRevert();
+        duck.ownerOf(1); // #1 is still free for the mint
         assertEq(duck.mintedSupply(), 0); // the mint still shows 0 / 111
         (, uint256 minted, uint256 max,,,,,,) = duck.mintInfo(alice);
         assertEq(minted, 0);

@@ -27,6 +27,9 @@ contract UghlyDuck is ERC721, Ownable {
         bool allowlistOnly;   // only addresses on this phase's allowlist
     }
 
+    /// @notice Ducks #1–10 are minted to the deployer (owner) inside the deploy transaction.
+    uint256 public constant OWNER_RESERVE = 10;
+
     uint256 public immutable MAX_SUPPLY;
     uint256 public totalSupply;
     uint8 public phase; // manual phase, used when no schedule runs; CLOSED until the owner starts one
@@ -80,7 +83,7 @@ contract UghlyDuck is ERC721, Ownable {
         uint256[3] memory caps,
         string memory hiddenURI_
     ) ERC721(name_, symbol_) Ownable(msg.sender) {
-        require(maxSupply_ > 0, "bad supply");
+        require(maxSupply_ > OWNER_RESERVE, "bad supply");
         MAX_SUPPLY = maxSupply_;
         _hiddenURI = hiddenURI_;
         phaseDuration[FREE] = 30 minutes;
@@ -89,6 +92,11 @@ contract UghlyDuck is ERC721, Ownable {
         for (uint8 i = 0; i < 3; ++i) {
             _setPhaseConfig(i + 1, prices[i], maxPerWallet[i], caps[i], i + 1 != PUBLIC);
         }
+        // Owner reserve: plain _mint (the deployer may be a contract wallet without onERC721Received)
+        for (uint256 id = 1; id <= OWNER_RESERVE; ++id) {
+            _mint(msg.sender, id);
+        }
+        totalSupply = OWNER_RESERVE;
     }
 
     /* ---------------- mint ---------------- */

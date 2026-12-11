@@ -18,8 +18,10 @@
 | Function | Who | Effect |
 | --- | --- | --- |
 | `mint(quantity)` | anyone | mints in the active phase: checks the list (free/whitelist), phase cap, per-wallet cap and exact price |
-| `setPhase(0–3)` | owner | 0 closed (start), 1 free mint, 2 whitelist, 3 public — one phase at a time |
+| `setPhase(0–3)` | owner | by hand: 0 closed (start), 1 free mint, 2 whitelist, 3 public — one phase at a time; stops the timer |
 | `setAllowlist(phase, addresses, bool)` | owner | add / remove wallets on the free mint (1) or whitelist (2) list |
+| `startSchedule(start)` | owner | timed mint from `start` (unix seconds, 0 = now): Free mint 30 min → Whitelist 30 min → Public 1 h → closed |
+| `setPhaseDurations(free, wl, public)` | owner | change the timed mint's phase lengths in seconds (0 skips a phase) |
 | `setPhaseConfig(phase, price, maxPerWallet, cap, listOnly)` | owner | change a phase's settings(on `/deploy.html` → step 4 → **Phase settings** / **Make Whitelist free**) |
 | `ownerMint(to, quantity)` | owner | free mint for team or giveaways, capped by max supply only |
 | `setHiddenURI` / `setBaseURI` / `lockMetadata` | owner | hidden metadata, reveal, freeze forever |

@@ -10,6 +10,7 @@ export const isDeployed = /^0x[0-9a-fA-F]{40}$/.test(NFT_ADDRESS);
 
 const SEL = {
   mintInfo: "0x4ba59aeb",
+  schedule: "0xb0604a26", // schedule() → start, free, whitelist, public (seconds)
   phaseConfig: "0xea5923d0",
   phaseMinted: "0x0c7f8b93",
   mint: "0xa0712d68",
@@ -68,13 +69,29 @@ export interface MintState {
   userMinted: number;
   userAllowed: boolean;
   phases: PhaseInfo[];
+  /** Timed mint: start (unix seconds, 0 = phases run by hand) and each phase's length in seconds */
+  schedule: { start: number; durations: [number, number, number] };
+}
+
+/** Where the timed mint stands at `now` (unix seconds): which phase window and when it ends/starts. */
+export function scheduleStatus(st: MintState, now: number): { kind: "manual" } | { kind: "before"; at: number } | { kind: "phase"; id: 1 | 2 | 3; until: number } | { kind: "over"; at: number } {
+  const { start, durations } = st.schedule;
+  if (!start) return { kind: "manual" };
+  if (now < start) return { kind: "before", at: start };
+  let t = start;
+  for (let i = 0; i < 3; i++) {
+    t += durations[i];
+    if (now < t) return { kind: "phase", id: (i + 1) as 1 | 2 | 3, until: t };
+  }
+  return { kind: "over", at: t };
 }
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 
 export async function readState(user?: string): Promise<MintState> {
-  const [info, ...rest] = await Promise.all([
+  const [info, sched, ...rest] = await Promise.all([
     callRaw(SEL.mintInfo + word(user ?? ZERO)),
+    callRaw(SEL.schedule).catch(() => "0x"),
     ...[1, 2, 3].flatMap((p) => [callRaw(SEL.phaseConfig + word(BigInt(p))), callRaw(SEL.phaseMinted + word(BigInt(p)))]),
   ]);
   const w = words(info);
@@ -93,6 +110,10 @@ export async function readState(user?: string): Promise<MintState> {
     userMinted: Number(w[7]),
     userAllowed: w[8] === 1n,
     phases,
+    schedule: (() => {
+      const s = words(sched);
+      return { start: Number(s[0] ?? 0n), durations: [Number(s[1] ?? 0n), Number(s[2] ?? 0n), Number(s[3] ?? 0n)] as [number, number, number] };
+    })(),
   };
 }
 

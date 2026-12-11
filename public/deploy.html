@@ -84,7 +84,17 @@
     <button id="b4" class="alt">Load status</button>
     <div class="out" id="o4"></div>
     <div id="mg" style="display:none;margin-top:12px">
-      <label>Active phase (one at a time)</label>
+      <label>Timed mint: Free mint → Whitelist → Public, then closed (minutes per phase)</label>
+      <div class="row">
+        <div><label for="d1">Free mint</label><input id="d1" inputmode="numeric" value="30" /></div>
+        <div><label for="d2">Whitelist</label><input id="d2" inputmode="numeric" value="30" /></div>
+      </div>
+      <div class="row">
+        <div><label for="d3">Public</label><input id="d3" inputmode="numeric" value="60" /></div>
+        <div><label for="st">Start at (empty = now)</label><input id="st" type="datetime-local" /></div>
+      </div>
+      <button id="bDur" class="alt">Save durations</button><button id="bSch">Start timed mint</button>
+      <label style="margin-top:12px">Or run a phase by hand (stops the timer)</label>
       <button id="ph1">Start Free mint</button><button id="ph2">Start Whitelist</button><button id="ph3">Start Public</button><button id="ph0" class="alt">Close mint</button>
       <label for="al" style="margin-top:12px">Allowlist: paste addresses (one per line, or separated by commas/spaces)</label>
       <textarea id="al" rows="5" style="font:inherit;font-size:16px;width:100%;padding:11px 14px;border:1px solid #3a362d;border-radius:12px;margin:0 0 10px;background:#201e19;color:#fbf7ec" placeholder="0x…" spellcheck="false"></textarea>
@@ -128,7 +138,7 @@
   const SOLC = 'v0.8.24+commit.e11b9ed9';
   const SOLC_URL = 'https://binaries.soliditylang.org/bin/soljson-' + SOLC + '.js';
   const OZ = ['access/Ownable.sol','interfaces/draft-IERC6093.sol','token/ERC721/ERC721.sol','token/ERC721/IERC721.sol','token/ERC721/IERC721Receiver.sol','token/ERC721/extensions/IERC721Metadata.sol','token/ERC721/utils/ERC721Utils.sol','utils/Context.sol','utils/Panic.sol','utils/Strings.sol','utils/introspection/ERC165.sol','utils/introspection/IERC165.sol','utils/math/Math.sol','utils/math/SafeCast.sol','utils/math/SignedMath.sol'].map((p) => '@openzeppelin/contracts/' + p);
-  const SEL = { setPhase: '0xc03afb59', setAllowlist: '0x1f0e3f78', ownerMint: '0x484b973c', setBase: '0x55f804b3', withdraw: '0x51cff8d9', lock: '0x989bdbb6', owner: '0x8da5cb5b', total: '0x18160ddd', max: '0x32cb6b0c', phase: '0xb1c9fe6e', phaseConfig: '0xea5923d0', phaseMinted: '0x0c7f8b93', allowlist: '0x149813c6', allowlistCount: '0xfcf67d47', revealed: '0x51830227', locked: '0x69d2ceb1' };
+  const SEL = { setPhase: '0xc03afb59', setAllowlist: '0x1f0e3f78', ownerMint: '0x484b973c', setBase: '0x55f804b3', withdraw: '0x51cff8d9', lock: '0x989bdbb6', owner: '0x8da5cb5b', activePhase: '0x0e1b26c6', schedule: '0xb0604a26', startSchedule: '0x746c7c3c', setDurations: '0x7d573e45', total: '0x18160ddd', max: '0x32cb6b0c', phase: '0xb1c9fe6e', phaseConfig: '0xea5923d0', phaseMinted: '0x0c7f8b93', allowlist: '0x149813c6', allowlistCount: '0xfcf67d47', revealed: '0x51830227', locked: '0x69d2ceb1' };
   const PHASES = ['Closed', 'Free mint', 'Whitelist', 'Public'];
   const $ = (id) => document.getElementById(id);
   const eth = window.ethereum;
@@ -267,6 +277,14 @@
   };
 
   const CFG = {};
+  const when = (t) => new Date(Number(t) * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  const schedText = (w) => {
+    const [start, ...d] = w;
+    const mins = d.map((x) => Number(x) / 60).join(' / ') + ' min';
+    if (start === 0n) return 'off (phases by hand) · ' + mins;
+    const end = start + d[0] + d[1] + d[2];
+    return `${when(start)} → ${when(end)} · ${mins}`;
+  };
   const fillPc = () => {
     const c = CFG[Number($('pcP').value)];
     if (!c) return;
@@ -279,9 +297,9 @@
     if (!code || code === '0x') throw new Error('No contract at that address on Elysium.');
     const raw = (data) => rpc('eth_call', [{ to: ca, data }, 'latest']);
     const ws = (h) => (h.replace(/^0x/, '').match(/.{64}/g) || []).map((x) => BigInt('0x' + x));
-    const [owner, total, max, ph, rev, locked, bal, ...more] = await Promise.all([
+    const [owner, total, max, ph, sch, rev, locked, bal, ...more] = await Promise.all([
       raw(SEL.owner).then((h) => '0x' + h.slice(-40)),
-      call(ca, SEL.total), call(ca, SEL.max), call(ca, SEL.phase), call(ca, SEL.revealed), call(ca, SEL.locked),
+      call(ca, SEL.total), call(ca, SEL.max), call(ca, SEL.activePhase), raw(SEL.schedule).then(ws), call(ca, SEL.revealed), call(ca, SEL.locked),
       rpc('eth_getBalance', [ca, 'latest']).then(BigInt),
       ...[1, 2, 3].flatMap((i) => [raw(SEL.phaseConfig + word(BigInt(i))), call(ca, SEL.phaseMinted + word(BigInt(i))), call(ca, SEL.allowlistCount + word(BigInt(i)))]),
     ]);
@@ -295,6 +313,7 @@
     $('o4').innerHTML = `<table>
       <tr><td>Minted</td><td>${total} / ${max}</td></tr>
       <tr><td>Active phase</td><td>${PHASES[Number(ph)] || ph}</td></tr>
+      <tr><td>Timer</td><td>${schedText(sch)}</td></tr>
       ${rows}
       <tr><td>Revealed</td><td>${rev === 1n ? 'yes' : 'no'}${locked === 1n ? ' · locked' : ''}</td></tr>
       <tr><td>Contract balance</td><td>${fmtHype(bal)} HYPE</td></tr>
@@ -304,6 +323,7 @@
     if (account && owner.toLowerCase() !== account.toLowerCase()) $('o4').insertAdjacentHTML('beforeend', '<p class="err">Connect the owner wallet to manage it.</p>');
     $('s4').classList.add('done');
     fillPc();
+    [1, 2, 3].forEach((i) => ($('d' + i).value = String(Number(sch[i]) / 60)));
   };
   $('b4').onclick = async () => { try { await status(); } catch (e) { say('o4', esc(errText(e)), 'err'); } };
 
@@ -332,6 +352,18 @@
   [['alF', 1, true], ['alW', 2, true], ['alFr', 1, false], ['alWr', 2, false]].forEach(([id, p, on]) =>
     act(id, (on ? 'Add to ' : 'Remove from ') + PHASES[p] + ' list', () => SEL.setAllowlist + abi([BigInt(p), { a: parseList() }, on ? 1n : 0n])));
   $('pcP').onchange = fillPc;
+  const mins = (id) => { const v = $(id).value.trim(); if (!/^\d+$/.test(v)) throw new Error('Durations are whole minutes (0 skips a phase).'); return BigInt(v) * 60n; };
+  act('bDur', 'Save durations', () => SEL.setDurations + word(mins('d1')) + word(mins('d2')) + word(mins('d3')));
+  act('bSch', 'Start timed mint', () => {
+    const v = $('st').value;
+    let t = 0n;
+    if (v) {
+      const ms = new Date(v).getTime();
+      if (!Number.isFinite(ms)) throw new Error('Pick a valid start time.');
+      t = BigInt(Math.floor(ms / 1000));
+    }
+    return SEL.startSchedule + word(t);
+  });
   const SET_PHASE_CONFIG = '0xc898b469'; // setPhaseConfig(uint8,uint256,uint256,uint256,bool)
   const phaseConfigData = (p, price, max, cap, listOnly) => {
     if (max <= 0n) throw new Error('Max per wallet must be at least 1.');

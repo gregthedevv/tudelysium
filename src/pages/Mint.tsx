@@ -4,13 +4,21 @@ import { site } from "../config/site";
 import { useApp } from "../lib/app-state";
 import { ELYSIUM, switchToElysium } from "../lib/elysium";
 import { cn } from "../lib/format";
-import { checkLists, explorerContract, explorerToken, explorerTx, formatHype, isDeployed, mint, readState, type MintState } from "../lib/nft";
+import { checkLists, explorerContract, explorerToken, explorerTx, formatHype, isDeployed, mint, readState, scheduleStatus, type MintState } from "../lib/nft";
 import { logoMark } from "../components/ui/icons";
 
 const C = site.collection;
 
 const PHASES = C.phases;
 const phaseName = (id: number) => PHASES.find((p) => p.id === id)?.name ?? "Mint";
+
+const fmtLen = (mins: number) => (mins >= 60 && mins % 60 === 0 ? `${mins / 60} ${mins === 60 ? "hour" : "hours"}` : `${mins} min`);
+const fmtLeft = (secs: number) => {
+  const s = Math.max(0, Math.floor(secs));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${pad(m)}:${pad(x)}` : `${pad(m)}:${pad(x)}`;
+};
 
 function PhaseList({ st }: { st: MintState | null }) {
   return (
@@ -20,6 +28,8 @@ function PhaseList({ st }: { st: MintState | null }) {
         const price = live ? formatHype(live.price) : p.price;
         const max = live?.maxPerWallet ?? p.maxPerWallet;
         const cap = live ? live.cap : p.cap; // 0 = whatever is left of the supply
+        const secs = st?.schedule.durations[p.id - 1];
+        const mins = secs ? Math.round(secs / 60) : p.minutes;
         const active = st?.phase === p.id;
         const done = !!st && st.phase > p.id;
         return (
@@ -32,7 +42,7 @@ function PhaseList({ st }: { st: MintState | null }) {
                 {done && <span className="text-[11px] text-subtle">Ended</span>}
               </span>
               <span className="block text-[12px] text-subtle">
-                {p.who} · max {max}/wallet{cap ? "" : " · rest of supply"}
+                {p.who} · max {max}/wallet{cap ? "" : " · rest of supply"}{mins ? ` · ${fmtLen(mins)}` : ""}
               </span>
             </span>
             <span className="tnum shrink-0 text-[14px]">{price === "0" ? "Free" : `${price} HYPE`}</span>
@@ -84,6 +94,18 @@ function MintCard() {
     const t = setInterval(load, 10_000);
     return () => clearInterval(t);
   }, [load]);
+
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const timer = st ? scheduleStatus(st, now) : null;
+  // Reload right when the timer moves to the next phase
+  const edge = timer?.kind === "phase" ? timer.until : timer?.kind === "before" ? timer.at : 0;
+  useEffect(() => {
+    if (edge && now >= edge) void load();
+  }, [edge, now >= edge, load]);
 
   const supply = st?.maxSupply ?? C.supply;
   const minted = st?.minted ?? 0;
@@ -150,6 +172,16 @@ function MintCard() {
       </div>
 
       <PhaseList st={st} />
+
+      {timer && timer.kind !== "manual" && (
+        <p className={cn("tnum mt-3 rounded-xl px-3 py-2 text-center text-[13px]", timer.kind === "phase" ? "bg-up/10 text-up" : "bg-raised text-muted")}>
+          {timer.kind === "before"
+            ? `${phaseName(1)} starts in ${fmtLeft(timer.at - now)}`
+            : timer.kind === "phase"
+              ? `${phaseName(timer.id)} ends in ${fmtLeft(timer.until - now)}${timer.id < 3 ? ` · then ${phaseName(timer.id + 1)}` : ""}`
+              : "Mint has ended"}
+        </p>
+      )}
 
       {user && st && live && (
         <p className={cn("mt-3 text-[13px]", st.userAllowed ? "text-up" : "text-muted")}>

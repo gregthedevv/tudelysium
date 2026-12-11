@@ -32,7 +32,7 @@ function PhaseList({ st }: { st: MintState | null }) {
                 {done && <span className="text-[11px] text-subtle">Ended</span>}
               </span>
               <span className="block text-[12px] text-subtle">
-                {p.who} · max {max}/wallet · {cap ? (live ? `${live.minted}/${cap} TUD` : `${cap} TUD`) : "rest of supply"}
+                {p.who} · max {max}/wallet{cap ? "" : " · rest of supply"}
               </span>
             </span>
             <span className="tnum shrink-0 text-[14px]">{price === "0" ? "Free" : `${price} HYPE`}</span>
@@ -438,7 +438,7 @@ function WhitelistCheck() {
 
   const tiers = [
     { k: "free" as const, name: "Free mint list", detail: "10 TUD · free · max 1 per wallet" },
-    { k: "whitelist" as const, name: "Whitelist", detail: "50 TUD · 0.1 HYPE · max 2 per wallet" },
+    { k: "whitelist" as const, name: "Whitelist", detail: "Free · max 2 per wallet" },
   ];
 
   return (
@@ -553,7 +553,7 @@ export function HomePage() {
   const facts = [
     { k: "Supply", v: String(C.supply) },
     { k: "Free mint", v: "10 · max 1" },
-    { k: "Whitelist", v: "50 · 0.1 HYPE" },
+    { k: "Whitelist", v: "Free · max 2" },
     { k: "Public", v: "0.25 HYPE" },
     { k: "Network", v: C.network },
     { k: "Symbol", v: C.symbol },

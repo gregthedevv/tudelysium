@@ -38,7 +38,7 @@ export const site = {
     standard: "ERC-721",
     phases: [
       { id: 1, name: "Free mint", who: "Free mint list", price: "0", maxPerWallet: 1, cap: 10 },
-      { id: 2, name: "Whitelist", who: "Whitelist", price: "0.1", maxPerWallet: 2, cap: 50 },
+      { id: 2, name: "Whitelist", who: "Whitelist", price: "0", maxPerWallet: 2, cap: 50 },
       { id: 3, name: "Public", who: "Everyone", price: "0.25", maxPerWallet: 2, cap: 0 },
     ],
   },
@@ -207,7 +207,7 @@ export const site = {
   },
 
   faq: [
-    { q: "How does the mint work?", a: "Three phases, one after another. Free mint: 10 ducks for the free mint list, 1 per wallet. Whitelist: 50 ducks at 0.1 HYPE, 2 per wallet. Public: the rest at 0.25 HYPE, 2 per wallet, open to everyone." },
+    { q: "How does the mint work?", a: "Three phases, one after another. Free mint: 10 ducks for the free mint list, 1 per wallet. Whitelist: free, 2 per wallet. Public: the rest at 0.25 HYPE, 2 per wallet, open to everyone." },
     { q: "How do I get on the free mint or whitelist?", a: "Follow the collection's announcements. Lists are set by the team before each phase starts; the mint card tells you if your wallet is on the list." },
     { q: "Can I mint in more than one phase?", a: "Yes. Limits count per phase, so a wallet on both lists can mint in free mint, whitelist and public." },
     { q: "Which network is it on?", a: "Elysium (chain 99901), Kinetiq's Layer 2 next to Hyperliquid. Gas is paid in HYPE. When you connect, your wallet is offered a switch to Elysium." },

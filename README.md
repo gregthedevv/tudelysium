@@ -5,7 +5,7 @@
 | Phase | Ducks | Price | Max per wallet | Who |
 | --- | --- | --- | --- | --- |
 | 1 Free mint | 10 | free | 1 | free mint list |
-| 2 Whitelist | 50 | 0.1 HYPE | 2 | whitelist |
+| 2 Whitelist | 50 | free | 2 | whitelist |
 | 3 Public | the rest (51+) | 0.25 HYPE | 2 | everyone |
 
 - Contract: [`public/contracts/UghlyDuck.sol`](public/contracts/UghlyDuck.sol) (OpenZeppelin 5.1 ERC-721 + Ownable, vendored next to it)
